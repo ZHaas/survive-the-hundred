@@ -12,14 +12,9 @@ function mulberry32(seed: number) {
 }
 
 export function MonsterGenerator(date: Date): Monster[] {
-	const seed =
-		date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+	const seed = date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
 	const rand = mulberry32(seed);
 
-	const tierOne = monsterTiers.find((t) => t.tier === 1)?.monsters ?? [];
-	const tierTwo = monsterTiers.find((t) => t.tier === 2)?.monsters ?? [];
-
-	// Shuffle function using seeded random
 	function shuffle<T>(arr: T[]): T[] {
 		const a = [...arr];
 		for (let i = a.length - 1; i > 0; i--) {
@@ -29,21 +24,135 @@ export function MonsterGenerator(date: Date): Monster[] {
 		return a;
 	}
 
-	const shuffledTierOne = shuffle(tierOne);
-	const shuffledTierTwo = shuffle(tierTwo);
+	const regularTiers = monsterTiers
+		.filter((tier) => tier.tier >= 1 && tier.tier <= 9)
+		.sort((a, b) => a.tier - b.tier);
+	type ScalableStat = 'attack' | 'defense' | 'health' | 'magic' | 'rewardGold';
+	type TierAverages = Record<ScalableStat, number>;
+	const statFields: ScalableStat[] = ['attack', 'defense', 'health', 'magic', 'rewardGold'];
 
-	// First 10 monsters: tier one
-	let order: Monster[] = shuffledTierOne.slice(0, 10);
+	function averageStats(monsters: Monster[]): TierAverages {
+		const totals: TierAverages = { attack: 0, defense: 0, health: 0, magic: 0, rewardGold: 0 };
+		for (const monster of monsters) {
+			for (const stat of statFields) totals[stat] += monster[stat];
+		}
+		return Object.fromEntries(
+			statFields.map((stat) => [stat, totals[stat] / monsters.length])
+		) as TierAverages;
+	}
 
-	// Next monsters: tier one (buffed) + tier two
-	const buffedTierOne = shuffledTierOne.map((m) => ({
-		...m,
-		attack: Math.round(m.attack * 1.2),
-		defense: Math.round(m.defense * 1.2),
-		health: Math.round(m.health * 1.2)
-	}));
+	const tierAverages = new Map<number, TierAverages>();
+	for (const tier of regularTiers) tierAverages.set(tier.tier, averageStats(tier.monsters));
+	const firstTier = regularTiers[0]?.tier ?? 1;
+	const highestTier = regularTiers.at(-1)?.tier ?? firstTier;
+	const maxTierGap = Math.max(1, highestTier - firstTier);
+	const selectedNames = new Set<string>();
+	const order: Monster[] = [];
 
-	order = order.concat(shuffle([...buffedTierOne, ...shuffledTierTwo]));
+	function scaleToTier(monster: Monster, sourceTier: number, currentTier: number): Monster {
+		const sourceAverages = tierAverages.get(sourceTier);
+		const targetAverages = tierAverages.get(currentTier);
+		if (!sourceAverages || !targetAverages) {
+			throw new Error(`Missing stat averages for tier ${sourceTier} or ${currentTier}.`);
+		}
 
+		// Preserve each monster's tier-relative profile while keeping old tiers slightly weaker.
+		const easeFactor = 1 - 0.3 * ((currentTier - sourceTier) / maxTierGap);
+		const scaleStat = (stat: ScalableStat) =>
+			Math.round((monster[stat] / sourceAverages[stat]) * targetAverages[stat] * easeFactor);
+		return {
+			...monster,
+			attack: scaleStat('attack'),
+			defense: scaleStat('defense'),
+			health: scaleStat('health'),
+			magic: scaleStat('magic'),
+			rewardGold: scaleStat('rewardGold')
+		};
+	}
+
+	function addBatch(
+		candidates: { monster: Monster; sourceTier: number }[],
+		count: number,
+		currentTier: number,
+		minimumCurrentTierCount: number,
+		maximumCurrentTierCount: number
+	) {
+		let added = 0;
+		let currentTierAdded = 0;
+		for (const candidate of shuffle(candidates.filter((item) => item.sourceTier === currentTier))) {
+			if (selectedNames.has(candidate.monster.name)) continue;
+
+			selectedNames.add(candidate.monster.name);
+			order.push(scaleToTier(candidate.monster, candidate.sourceTier, currentTier));
+			added += 1;
+			currentTierAdded += 1;
+			if (currentTierAdded === minimumCurrentTierCount) break;
+		}
+		if (currentTierAdded < minimumCurrentTierCount) {
+			throw new Error(`Tier ${currentTier} cannot fill its current-tier minimum.`);
+		}
+
+		for (const candidate of shuffle(candidates)) {
+			if (added === count) break;
+			if (selectedNames.has(candidate.monster.name)) continue;
+			if (candidate.sourceTier === currentTier && currentTierAdded >= maximumCurrentTierCount) {
+				continue;
+			}
+
+			selectedNames.add(candidate.monster.name);
+			order.push(scaleToTier(candidate.monster, candidate.sourceTier, currentTier));
+			added += 1;
+			if (candidate.sourceTier === currentTier) currentTierAdded += 1;
+		}
+		if (added !== count) throw new Error(`Tier ${currentTier} could not fill a batch of ${count}.`);
+	}
+
+	for (const currentTier of regularTiers) {
+		if (order.length >= 99) break;
+
+		const candidates = regularTiers
+			.filter((tier) => tier.tier <= currentTier.tier)
+			.flatMap((tier) => tier.monsters.map((monster) => ({ monster, sourceTier: tier.tier })))
+			.filter((candidate) => !selectedNames.has(candidate.monster.name));
+		const count = Math.min(10, 99 - order.length);
+		const minimumCurrentTierCount = currentTier.tier === firstTier ? count : Math.ceil(count / 2);
+		const remainingAfterBatch = 99 - (order.length + count);
+		const reservedForFinalBatch =
+			currentTier.tier === highestTier && remainingAfterBatch > 0
+				? Math.ceil(remainingAfterBatch / 2)
+				: 0;
+		const availableCurrentTierCount = new Set(
+			candidates
+				.filter((candidate) => candidate.sourceTier === currentTier.tier)
+				.map((candidate) => candidate.monster.name)
+		).size;
+		const maximumCurrentTierCount = Math.min(
+			count,
+			availableCurrentTierCount - reservedForFinalBatch
+		);
+		addBatch(candidates, count, currentTier.tier, minimumCurrentTierCount, maximumCurrentTierCount);
+	}
+
+	const highestRegularTier = regularTiers.at(-1);
+	while (order.length < 99 && highestRegularTier) {
+		const candidates = regularTiers
+			.flatMap((tier) => tier.monsters.map((monster) => ({ monster, sourceTier: tier.tier })))
+			.filter((candidate) => !selectedNames.has(candidate.monster.name));
+		const count = Math.min(10, 99 - order.length);
+		const minimumCurrentTierCount = Math.ceil(count / 2);
+		addBatch(candidates, count, highestRegularTier.tier, minimumCurrentTierCount, count);
+	}
+
+	const tierTen = (monsterTiers.find((tier) => tier.tier === 10)?.monsters ?? []).filter(
+		(monster) => !selectedNames.has(monster.name)
+	);
+	if (order.length !== 99 || tierTen.length === 0) {
+		throw new Error(
+			'Monster data must provide 99 uniquely named regular monsters and one unique tier 10 monster.'
+		);
+	}
+	order.push(shuffle(tierTen)[0]);
+
+	console.log('What is order', order);
 	return order;
 }
