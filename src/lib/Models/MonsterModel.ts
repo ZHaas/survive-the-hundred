@@ -1,5 +1,6 @@
 export type Monster = {
 	name: string;
+	element: string;
 	attack: number;
 	magic: number;
 	defense: number;
