@@ -1,0 +1,234 @@
+{
+  "attack": {
+    "bossReached": "0/500 (0%)",
+    "deathsByTier": [
+      "T1: 0 (0%)",
+      "T2: 0 (0%)",
+      "T3: 0 (0%)",
+      "T4: 0 (0%)",
+      "T5: 0 (0%)",
+      "T6: 0 (0%)",
+      "T7: 2 (0.4%)",
+      "T8: 89 (17.8%)",
+      "T9: 401 (80.2%)",
+      "T10: 8 (1.6%)"
+    ],
+    "deadliestMonsterNumbers": [
+      {
+        "monsterNumber": 84,
+        "deaths": 93
+      },
+      {
+        "monsterNumber": 83,
+        "deaths": 82
+      },
+      {
+        "monsterNumber": 85,
+        "deaths": 72
+      },
+      {
+        "monsterNumber": 82,
+        "deaths": 54
+      },
+      {
+        "monsterNumber": 86,
+        "deaths": 31
+      },
+      {
+        "monsterNumber": 81,
+        "deaths": 21
+      },
+      {
+        "monsterNumber": 87,
+        "deaths": 20
+      },
+      {
+        "monsterNumber": 75,
+        "deaths": 17
+      }
+    ],
+    "topKillers": [
+      [
+        "Ice Dragon",
+        63
+      ],
+      [
+        "Stun Dragon",
+        42
+      ],
+      [
+        "Lightning Dragon",
+        41
+      ],
+      [
+        "Poison Dragon",
+        34
+      ],
+      [
+        "Ice Beholder",
+        29
+      ],
+      [
+        "Fire Dragon",
+        29
+      ],
+      [
+        "Critical Dragon",
+        22
+      ],
+      [
+        "Fire Beholder",
+        20
+      ]
+    ],
+    "oneHitKillPctByTier": [
+      "T1: 77.7% of 5000",
+      "T2: 67.5% of 5000",
+      "T3: 46.7% of 5000",
+      "T4: 19.8% of 5000",
+      "T5: 6% of 5000",
+      "T6: 0.2% of 5000",
+      "T7: 0% of 4991",
+      "T8: 0% of 4536",
+      "T9: 0% of 1352",
+      "T10: 0% of 18"
+    ],
+    "avgPlayerAtBoss": {
+      "maxHealth": null,
+      "attack": null,
+      "defense": null,
+      "magicPower": null,
+      "magicDefense": null,
+      "healthRegen": null
+    },
+    "bossWinsByBlessing": {
+      "none": "0 wins = 0% of all runs, 0% of boss fights; avg boss HP left on loss null%",
+      "physicalShield": "0 wins = 0% of all runs, 0% of boss fights; avg boss HP left on loss null%",
+      "magicShield": "0 wins = 0% of all runs, 0% of boss fights; avg boss HP left on loss null%",
+      "statusShield": "0 wins = 0% of all runs, 0% of boss fights; avg boss HP left on loss null%",
+      "revivePotion": "0 wins = 0% of all runs, 0% of boss fights; avg boss HP left on loss null%"
+    },
+    "bossWinPctByBoss": {}
+  },
+  "balanced": {
+    "bossReached": "14/500 (2.8%)",
+    "deathsByTier": [
+      "T1: 0 (0%)",
+      "T2: 0 (0%)",
+      "T3: 0 (0%)",
+      "T4: 1 (0.2%)",
+      "T5: 0 (0%)",
+      "T6: 0 (0%)",
+      "T7: 3 (0.6%)",
+      "T8: 42 (8.4%)",
+      "T9: 407 (81.4%)",
+      "T10: 33 (6.6%)"
+    ],
+    "deadliestMonsterNumbers": [
+      {
+        "monsterNumber": 84,
+        "deaths": 93
+      },
+      {
+        "monsterNumber": 83,
+        "deaths": 77
+      },
+      {
+        "monsterNumber": 82,
+        "deaths": 74
+      },
+      {
+        "monsterNumber": 85,
+        "deaths": 54
+      },
+      {
+        "monsterNumber": 86,
+        "deaths": 34
+      },
+      {
+        "monsterNumber": 87,
+        "deaths": 26
+      },
+      {
+        "monsterNumber": 81,
+        "deaths": 25
+      },
+      {
+        "monsterNumber": 88,
+        "deaths": 9
+      }
+    ],
+    "topKillers": [
+      [
+        "Ice Dragon",
+        97
+      ],
+      [
+        "Stun Dragon",
+        61
+      ],
+      [
+        "Fire Dragon",
+        48
+      ],
+      [
+        "Lightning Dragon",
+        47
+      ],
+      [
+        "Critical Dragon",
+        41
+      ],
+      [
+        "Poison Dragon",
+        24
+      ],
+      [
+        "Ice Beholder",
+        20
+      ],
+      [
+        "Ice Orc",
+        17
+      ]
+    ],
+    "oneHitKillPctByTier": [
+      "T1: 18.2% of 5000",
+      "T2: 8.7% of 5000",
+      "T3: 1.4% of 5000",
+      "T4: 0.4% of 4995",
+      "T5: 0.2% of 4990",
+      "T6: 0% of 4990",
+      "T7: 0% of 4977",
+      "T8: 0% of 4746",
+      "T9: 0% of 1711",
+      "T10: 0% of 209"
+    ],
+    "avgPlayerAtBoss": {
+      "maxHealth": 264.3,
+      "attack": 10.4,
+      "defense": 10.3,
+      "magicPower": 12.2,
+      "magicDefense": 9.6,
+      "healthRegen": 8.9
+    },
+    "bossWinsByBlessing": {
+      "none": "2 wins = 0.4% of all runs, 14.3% of boss fights; avg boss HP left on loss 73.6%",
+      "physicalShield": "3 wins = 0.6% of all runs, 21.4% of boss fights; avg boss HP left on loss 74.2%",
+      "magicShield": "3 wins = 0.6% of all runs, 21.4% of boss fights; avg boss HP left on loss 70.5%",
+      "statusShield": "1 wins = 0.2% of all runs, 7.1% of boss fights; avg boss HP left on loss 67%",
+      "revivePotion": "3 wins = 0.6% of all runs, 21.4% of boss fights; avg boss HP left on loss 63.8%"
+    },
+    "bossWinPctByBoss": {
+      "Black and White Unicorn": "n=2 none:100 physicalShield:100 magicShield:100 statusShield:50 revivePotion:100",
+      "Rainbow Gorilla": "n=2 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Rainbow Cerberus": "n=3 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Eater Of Worlds": "n=1 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Black and White Cerberus": "n=2 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Rainbow Kraken": "n=1 none:0 physicalShield:100 magicShield:100 statusShield:0 revivePotion:100",
+      "Black and White Kraken": "n=1 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Rainbow Rex": "n=1 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Black and White Gorilla": "n=1 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0"
+    }
+  }
+}

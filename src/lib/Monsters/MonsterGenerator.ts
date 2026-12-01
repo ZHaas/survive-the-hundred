@@ -1,6 +1,8 @@
 import type { Monster } from '$lib/Models/MonsterModel.js';
 import { monsterTiers } from './monsterList.js';
 
+const FIRST_ELITE_TIER = 4;
+
 // Simple seeded random generator
 function mulberry32(seed: number) {
 	let t = (seed += 0x6d2b79f5);
@@ -46,6 +48,17 @@ export function MonsterGenerator(date: Date): Monster[] {
 	const firstTier = regularTiers[0]?.tier ?? 1;
 	const highestTier = regularTiers.at(-1)?.tier ?? firstTier;
 	const maxTierGap = Math.max(1, highestTier - firstTier);
+	// Stat multipliers per stage of 10 monsters (stage 10 is monsters 91-99), shaping where runs end.
+	type PressureStat = 'health' | 'attack' | 'defense' | 'magic';
+	const stagePressure: Record<number, Partial<Record<PressureStat, number>>> = {
+		4: { health: 2.7, attack: 1.23, magic: 1.07 },
+		5: { health: 2.4, magic: 0.91 },
+		6: { health: 2.2, attack: 1.5, magic: 1.15 },
+		7: { health: 1.6, attack: 1.23, magic: 1.05, defense: 0.93 },
+		8: { magic: 1.07 },
+		9: { health: 0.64, attack: 0.85, magic: 0.97, defense: 1.3 },
+		10: { health: 0.85, attack: 1.07 }
+	};
 	const selectedNames = new Set<string>();
 	const order: Monster[] = [];
 
@@ -58,8 +71,11 @@ export function MonsterGenerator(date: Date): Monster[] {
 
 		// Preserve each monster's tier-relative profile while keeping old tiers slightly weaker.
 		const easeFactor = 1 - 0.3 * ((currentTier - sourceTier) / maxTierGap);
+		const lateTierEase = currentTier >= 5 && currentTier <= 8 ? 0.9 + (currentTier - 5) * 0.025 : 1;
 		const scaleStat = (stat: ScalableStat) =>
-			Math.round((monster[stat] / sourceAverages[stat]) * targetAverages[stat] * easeFactor);
+			Math.round(
+				(monster[stat] / sourceAverages[stat]) * targetAverages[stat] * easeFactor * lateTierEase
+			);
 		return {
 			...monster,
 			attack: scaleStat('attack'),
@@ -143,6 +159,18 @@ export function MonsterGenerator(date: Date): Monster[] {
 		addBatch(candidates, count, highestRegularTier.tier, minimumCurrentTierCount, count);
 	}
 
+	for (const [index, monster] of order.entries()) {
+		const pressure = stagePressure[Math.floor(index / 10) + 1];
+		if (!pressure) continue;
+		for (const [stat, multiplier] of Object.entries(pressure) as [PressureStat, number][]) {
+			monster[stat] = Math.max(stat === 'health' ? 1 : 0, Math.round(monster[stat] * multiplier));
+		}
+	}
+	for (let index = FIRST_ELITE_TIER * 10 - 1; index < order.length; index += 10) {
+		order[index].elite = true;
+	}
+	order[order.length - 1].elite = true;
+
 	const tierTen = (monsterTiers.find((tier) => tier.tier === 10)?.monsters ?? []).filter(
 		(monster) => !selectedNames.has(monster.name)
 	);
@@ -151,8 +179,12 @@ export function MonsterGenerator(date: Date): Monster[] {
 			'Monster data must provide 99 uniquely named regular monsters and one unique tier 10 monster.'
 		);
 	}
-	order.push(shuffle(tierTen)[0]);
 
-	console.log('What is order', order);
+	const tierTenNames = new Set(tierTen.map((monster) => monster.name));
+	if (order.some((monster) => tierTenNames.has(monster.name))) {
+		throw new Error('Tier 10 monsters must only appear at position 100.');
+	}
+
+	order.push(shuffle(tierTen)[0]);
 	return order;
 }

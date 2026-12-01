@@ -8,4 +8,5 @@ export type Monster = {
 	health: number;
 	imageUrl: string;
 	rewardGold: number;
+	elite?: boolean;
 };

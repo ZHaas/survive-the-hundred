@@ -1,17 +1,66 @@
 import type { Monster } from '$lib/Models/MonsterModel.js';
 
 const COMBAT_MESSAGE_DURATION_MS = 800;
+const PHYSICAL_SHIELD_AMOUNT = 100;
+const MAGIC_SHIELD_AMOUNT = 100;
+const STATUS_SHIELD_CHARGES = 3;
+const POTION_HEAL_AMOUNT = 100;
+const STAT_PRICE_ESCALATION = 0.5;
+const TIER_HEAL_RATIO = 1;
+const MONSTER_CRIT_MULTIPLIER = 2;
+// Chance the monster strikes first when an encounter begins.
+const AMBUSH_CHANCE = 0.4;
+export const ENRAGE_PER_STACK = 0.3;
+const ELITE_GOLD_MULTIPLIER = 1.5;
+
+export type PlayerStatusEffect =
+	| { type: 'burn'; damage: number; turnsRemaining: number }
+	| { type: 'poison' | 'slice'; damage: number; turnsRemaining: number }
+	| { type: 'stun' | 'freeze'; turnsRemaining: number }
+	| { type: 'halveNextAttack' }
+	| { type: 'speedNextAttack' };
+
+export type UpgradeablePlayerStat =
+	| 'attack'
+	| 'defense'
+	| 'magicPower'
+	| 'magicDefense'
+	| 'healthRegen';
+export type TierUpgrade = 'health' | 'gold' | 'potions' | 'magic';
+export type FinalBlessing =
+	| 'physicalShield'
+	| 'magicShield'
+	| 'statusShield'
+	| 'revivePotion';
+
+type MonsterStatusEffect =
+	| { type: 'smashNextAttack'; monsterName: string }
+	| { type: 'restNextTurn'; monsterName: string };
 
 export const gameState = $state({
 	player: {
 		health: 100,
 		maxHealth: 100,
-		attack: 1,
-		defense: 1,
+		attack: 2,
+		defense: 2,
 		magicPower: 1,
-		magicDefense: 1
+		magicDefense: 1,
+		magicHitBonus: 0,
+		healthRegen: 0,
+		statusEffects: [] as PlayerStatusEffect[]
 	},
 	monster: null as Monster | null,
+	monsterMaxHealth: null as number | null,
+	monsterOrder: [] as Monster[],
+	monsterIndex: 0,
+	monsterStatusEffects: [] as MonsterStatusEffect[],
+	monsterEnrageStacks: 0,
+	tierUpgradePending: false,
+	goldBonus: 0,
+	lastMonsterMove: '',
+	lastPlayerMove: '',
+	fastMode: false,
+	lastGoldReward: 0,
 	combatMessages: {
 		player: { text: '', id: 0 },
 		monster: { text: '', id: 0 }
@@ -19,9 +68,26 @@ export const gameState = $state({
 	turnInProgress: false,
 	inventory: {
 		gold: 100,
-		healthPotions: 1
+		healthPotions: 1,
+		maxPotions: 3
 	},
 	monsterDefeated: false,
+	shopOpen: false,
+	runWon: false,
+	runLost: false,
+	bossBlessingPending: false,
+	finalBlessing: null as FinalBlessing | null,
+	physicalShieldRemaining: 0,
+	magicShieldRemaining: 0,
+	statusShieldRemaining: 0,
+	revivePotionAvailable: false,
+	statUpgradePurchases: {
+		attack: 0,
+		defense: 0,
+		magicPower: 0,
+		magicDefense: 0,
+		healthRegen: 0
+	},
 	numberOfMonstersDefeated: 0
 });
 
@@ -29,26 +95,459 @@ export function rollD10() {
 	return Math.floor(Math.random() * 11);
 }
 
-export function damagePlayer(amount: number) {
-	gameState.player.health = Math.max(0, gameState.player.health - amount);
+export function rollD5() {
+	return Math.floor(Math.random() * 5) + 1;
+}
+
+export function damagePlayer(amount: number): boolean {
+	const remainingHealth = gameState.player.health - amount;
+	if (
+		remainingHealth <= 0 &&
+		gameState.revivePotionAvailable &&
+		gameState.inventory.healthPotions > 0
+	) {
+		gameState.revivePotionAvailable = false;
+		gameState.inventory.healthPotions -= 1;
+		gameState.player.health = Math.min(gameState.player.maxHealth, POTION_HEAL_AMOUNT);
+		gameState.runLost = false;
+		gameState.turnInProgress = false;
+		return true;
+	}
+
+	gameState.player.health = Math.max(0, remainingHealth);
+	if (gameState.player.health === 0) {
+		gameState.runLost = true;
+		gameState.shopOpen = false;
+		gameState.tierUpgradePending = false;
+		gameState.turnInProgress = false;
+	}
+	return false;
+}
+
+export function setCurrentMonster(monster: Monster | null) {
+	gameState.monsterEnrageStacks = 0;
+	gameState.monster = monster;
+	gameState.monsterMaxHealth = monster?.health ?? null;
+}
+
+export function initializeMonsterOrder(order: Monster[]) {
+	gameState.monsterOrder = order;
+	gameState.monsterIndex = 0;
+	gameState.numberOfMonstersDefeated = 0;
+	gameState.monsterDefeated = false;
+	gameState.tierUpgradePending = false;
+	gameState.goldBonus = 0;
+	gameState.shopOpen = false;
+	gameState.runWon = false;
+	gameState.runLost = false;
+	gameState.bossBlessingPending = false;
+	gameState.finalBlessing = null;
+	gameState.physicalShieldRemaining = 0;
+	gameState.magicShieldRemaining = 0;
+	gameState.statusShieldRemaining = 0;
+	gameState.revivePotionAvailable = false;
+	gameState.statUpgradePurchases = {
+		attack: 0,
+		defense: 0,
+		magicPower: 0,
+		magicDefense: 0,
+		healthRegen: 0
+	};
+	gameState.monsterStatusEffects = [];
+	gameState.lastMonsterMove = '';
+	gameState.lastPlayerMove = '';
+	gameState.lastGoldReward = 0;
+	setCurrentMonster(order[0] ?? null);
+}
+
+export function openShop() {
+	if (
+		gameState.monsterDefeated &&
+		!gameState.runWon &&
+		!gameState.runLost &&
+		gameState.player.health > 0 &&
+		!gameState.tierUpgradePending
+	) {
+		gameState.shopOpen = true;
+	}
+}
+
+export function openInitialShop() {
+	if (
+		gameState.numberOfMonstersDefeated === 0 &&
+		!gameState.monsterDefeated &&
+		!gameState.runLost &&
+		gameState.player.health > 0
+	) {
+		gameState.shopOpen = true;
+	}
+}
+
+export function advanceToNextMonster() {
+	if (gameState.runLost || gameState.player.health <= 0) return;
+	if (gameState.tierUpgradePending || gameState.bossBlessingPending) return;
+	if (!gameState.monsterDefeated && !gameState.shopOpen) return;
+	if (gameState.numberOfMonstersDefeated >= gameState.monsterOrder.length) {
+		gameState.runWon = true;
+		gameState.shopOpen = false;
+		return;
+	}
+
+	gameState.monsterIndex = gameState.numberOfMonstersDefeated;
+	gameState.monsterDefeated = false;
+	gameState.shopOpen = false;
+	gameState.monsterStatusEffects = [];
+	gameState.lastMonsterMove = '';
+	gameState.lastPlayerMove = '';
+	gameState.lastGoldReward = 0;
+	gameState.combatMessages.player.text = '';
+	gameState.combatMessages.monster.text = '';
+	setCurrentMonster(gameState.monsterOrder[gameState.monsterIndex] ?? null);
+	if (gameState.monster && Math.random() < AMBUSH_CHANCE) {
+		const message = `Ambush! ${calculateAttackPlayerDamage()}`;
+		gameState.lastMonsterMove = message;
+		showCombatMessage('monster', message);
+	}
+}
+
+export function getPotionPrice() {
+	return 50;
+}
+
+export function buyPotion() {
+	const { inventory } = gameState;
+	const price = getPotionPrice();
+	if (
+		!gameState.shopOpen ||
+		inventory.healthPotions >= inventory.maxPotions ||
+		inventory.gold < price
+	)
+		return false;
+
+	inventory.gold -= price;
+	inventory.healthPotions += 1;
+	return true;
+}
+
+export function chooseFinalBlessing(blessing: FinalBlessing) {
+	if (!gameState.bossBlessingPending) return false;
+
+	gameState.finalBlessing = blessing;
+	gameState.player.health = gameState.player.maxHealth;
+	gameState.player.statusEffects = [];
+	gameState.physicalShieldRemaining = blessing === 'physicalShield' ? PHYSICAL_SHIELD_AMOUNT : 0;
+	gameState.magicShieldRemaining = blessing === 'magicShield' ? MAGIC_SHIELD_AMOUNT : 0;
+	gameState.statusShieldRemaining = blessing === 'statusShield' ? STATUS_SHIELD_CHARGES : 0;
+	gameState.revivePotionAvailable = blessing === 'revivePotion';
+
+	gameState.bossBlessingPending = false;
+	return true;
+}
+
+export function chooseTierUpgrade(upgrade: TierUpgrade, statPoint: UpgradeablePlayerStat) {
+	if (!gameState.tierUpgradePending) return false;
+
+	switch (upgrade) {
+		case 'health':
+			gameState.player.maxHealth += 50;
+			gameState.player.health = gameState.player.maxHealth;
+			break;
+		case 'gold':
+			gameState.goldBonus += 0.1;
+			break;
+		case 'potions':
+			gameState.inventory.maxPotions += 1;
+			gameState.inventory.healthPotions = gameState.inventory.maxPotions;
+			break;
+		case 'magic':
+			increaseMagicPowerAndHitChance();
+			break;
+	}
+
+	gameState.player[statPoint] += 1;
+	gameState.tierUpgradePending = false;
+	return true;
+}
+
+function increaseMagicPowerAndHitChance() {
+	gameState.player.magicPower += 1;
+	gameState.player.magicHitBonus += 0.05;
+}
+
+export function getStatUpgradePrice(stat: UpgradeablePlayerStat) {
+	if ((stat === 'attack' || stat === 'defense') && gameState.player[stat] === 2) return 25;
+	if (stat === 'healthRegen' && gameState.player.healthRegen === 0) return 25;
+	if ((stat === 'magicPower' || stat === 'magicDefense') && gameState.player[stat] === 1) return 10;
+
+	const stageIndex = Math.min(Math.floor(gameState.numberOfMonstersDefeated / 10), 8);
+	const stageRewards = gameState.monsterOrder
+		.slice(stageIndex * 10, stageIndex * 10 + 10)
+		.map((monster) => monster.rewardGold);
+	const averageReward = stageRewards.length
+		? stageRewards.reduce((total, reward) => total + reward, 0) / stageRewards.length
+		: 17;
+	const basePrice = Math.max(25, Math.round(averageReward * 0.75));
+	const purchasedLevels = gameState.statUpgradePurchases[stat];
+	return Math.round(basePrice * (1 + purchasedLevels * STAT_PRICE_ESCALATION));
+}
+
+export function buyStatUpgrade(stat: UpgradeablePlayerStat) {
+	const price = getStatUpgradePrice(stat);
+	if (!gameState.shopOpen) return false;
+
+	if (gameState.inventory.gold < price) return false;
+
+	gameState.inventory.gold -= price;
+	gameState.statUpgradePurchases[stat] += 1;
+	gameState.player[stat] += gameState.statUpgradePurchases[stat] % 5 === 0 ? 2 : 1;
+	return true;
+}
+
+function calculateAttackDamage(attack: number, defense: number, roll: number) {
+	return Math.round(attack * (1 + roll / 20) - defense);
+}
+
+function applyDefenseThreshold(damage: number, defenseStat: number) {
+	const reductionSteps = Math.floor(defenseStat / 7);
+	return Math.max(0, Math.round(damage * (1 - reductionSteps * 0.1)));
+}
+
+function getBoostedPlayerStats() {
+	return {
+		attack: gameState.player.attack,
+		defense: gameState.player.defense,
+		magicPower: gameState.player.magicPower,
+		magicDefense: gameState.player.magicDefense,
+		healthRegen: gameState.player.healthRegen
+	};
+}
+
+function absorbPhysicalShield(damage: number) {
+	if (gameState.physicalShieldRemaining <= 0) return damage;
+	const absorbed = Math.min(gameState.physicalShieldRemaining, damage);
+	gameState.physicalShieldRemaining -= absorbed;
+	return damage - absorbed;
+}
+
+function absorbMagicShield(damage: number) {
+	if (gameState.magicShieldRemaining <= 0) return damage;
+	const absorbed = Math.min(gameState.magicShieldRemaining, damage);
+	gameState.magicShieldRemaining -= absorbed;
+	return damage - absorbed;
+}
+
+function rollPlayerMagicHit() {
+	if (rollD5() === 5) return true;
+	return Math.random() < gameState.player.magicHitBonus / 0.8;
+}
+
+function applyPlayerStatusEffect(effect: PlayerStatusEffect): boolean {
+	if (gameState.player.statusEffects.some((activeEffect) => activeEffect.type === effect.type)) {
+		return false;
+	}
+
+	gameState.player.statusEffects.push(effect);
+	return true;
+}
+
+function consumeSmashMultiplier(monster: Monster): number {
+	let stacks = 0;
+	for (let index = gameState.monsterStatusEffects.length - 1; index >= 0; index--) {
+		const effect = gameState.monsterStatusEffects[index];
+		if (effect.type === 'smashNextAttack' && effect.monsterName === monster.name) {
+			gameState.monsterStatusEffects.splice(index, 1);
+			stacks += 1;
+		}
+	}
+	return Math.pow(1.5, stacks);
 }
 
 export function calculateAttackPlayerDamage(): string {
-	const rollD10Result = rollD10();
 	const { player, monster } = gameState;
 	if (!monster) return '';
+
+	const restIndex = gameState.monsterStatusEffects.findIndex(
+		(effect) => effect.type === 'restNextTurn' && effect.monsterName === monster.name
+	);
+	if (restIndex !== -1) {
+		gameState.monsterStatusEffects.splice(restIndex, 1);
+		return 'Monster rests and misses its turn!';
+	}
+
+	const rollD10Result = rollD10();
 	if (rollD10Result === 0) return 'Monster missed!';
+	const critMultiplier = rollD10Result === 10 ? MONSTER_CRIT_MULTIPLIER : 1;
+	const enrageMultiplier = 1 + gameState.monsterEnrageStacks * ENRAGE_PER_STACK;
+	const smashMultiplier = consumeSmashMultiplier(monster) * critMultiplier * enrageMultiplier;
 
-	const damage = Math.round(monster.attack * (rollD10Result * 1.1) - player.defense);
-	if (damage <= 0) return 'Blocked!';
+	const boostedStats = getBoostedPlayerStats();
+	if (rollD5() !== 5) {
+		const damage = applyDefenseThreshold(
+			Math.max(
+				0,
+				Math.round(
+					calculateAttackDamage(monster.attack, boostedStats.defense, rollD10Result) * smashMultiplier
+				)
+			),
+			boostedStats.defense
+		);
+		const shieldedDamage = absorbPhysicalShield(damage);
+		if (shieldedDamage <= 0) return 'Blocked by your physical shield!';
 
-	damagePlayer(damage);
-	return `Monster hits you for ${damage} damage!`;
+		damagePlayer(shieldedDamage);
+		return critMultiplier > 1
+			? `Critical hit! Monster hits you for ${damage} damage!`
+			: `Monster hits you for ${damage} damage!`;
+	}
+
+	const magicDodgeChance = Math.max(0, (boostedStats.magicDefense - 1) * 0.02);
+	if (Math.random() < magicDodgeChance) {
+		return 'You dodge the magical attack!';
+	}
+
+	const abilityBlocked = gameState.statusShieldRemaining > 0;
+	if (abilityBlocked) gameState.statusShieldRemaining -= 1;
+
+	if (monster.ability === 'Double-Strike') {
+		const strikeDamage = applyDefenseThreshold(
+			Math.max(
+				0,
+				Math.round(
+					calculateAttackDamage(monster.attack, boostedStats.defense, rollD10Result) * smashMultiplier
+				)
+			),
+			boostedStats.defense
+		);
+		const shieldedStrikeDamage = absorbPhysicalShield(strikeDamage);
+		if (shieldedStrikeDamage <= 0) return 'Double-Strike was blocked by your physical shield!';
+
+		const revived = damagePlayer(shieldedStrikeDamage);
+		if (revived) {
+			return 'Monster double-strikes, but a potion is used automatically to save you!';
+		}
+		if (gameState.player.health <= 0) {
+			return 'Monster double-strikes for lethal damage!';
+		}
+		if (abilityBlocked) {
+			return `Your ability shield stops the second strike. Monster hits you for ${strikeDamage} damage!`;
+		}
+		damagePlayer(shieldedStrikeDamage);
+		return `Monster double-strikes for ${strikeDamage} damage twice!`;
+	}
+
+	const magicDamage = absorbMagicShield(
+		applyDefenseThreshold(
+			Math.max(0, calculateAttackDamage(monster.magic, boostedStats.magicDefense, rollD10Result)),
+			boostedStats.magicDefense
+		)
+	);
+	let bonusDamage = 0;
+	let abilityMessage = '';
+	let absorb = false;
+	let devour = false;
+
+	switch (abilityBlocked ? null : monster.ability) {
+		case 'Burn':
+			abilityMessage = applyPlayerStatusEffect({
+				type: 'burn',
+				damage: Math.round(monster.magic / 2),
+				turnsRemaining: 3
+			})
+				? 'Burn applied for 3 turns.'
+				: 'Burn is already active; its damage and duration are unchanged.';
+			break;
+		case 'Stun':
+			abilityMessage = applyPlayerStatusEffect({ type: 'stun', turnsRemaining: 1 })
+				? 'Stun will skip your next attack.'
+				: 'Stun is already active; its duration is unchanged.';
+			break;
+		case 'Shock':
+			bonusDamage = Math.max(0, calculateAttackDamage(monster.attack, 0, rollD10Result));
+			abilityMessage = `Shock adds ${bonusDamage} attack damage ignoring defense.`;
+			break;
+		case 'Poison':
+			abilityMessage = applyPlayerStatusEffect({
+				type: 'poison',
+				damage: Math.max(1, Math.round(player.maxHealth * 0.03)),
+				turnsRemaining: 3
+			})
+				? 'Poison applied for 3 turns.'
+				: 'Poison is already active; its damage and duration are unchanged.';
+			break;
+		case 'Freeze': {
+			const freezeApplied = applyPlayerStatusEffect({ type: 'freeze', turnsRemaining: 1 });
+			bonusDamage = Math.round(monster.defense / 2);
+			abilityMessage = freezeApplied
+				? `Freeze adds ${bonusDamage} direct damage and skips your next attack.`
+				: `Freeze adds ${bonusDamage} direct damage; the existing freeze is unchanged.`;
+			break;
+		}
+		case 'Blast':
+			abilityMessage = applyPlayerStatusEffect({ type: 'halveNextAttack' })
+				? 'Your next attack will deal half damage.'
+				: 'Blast is already active; its effect is unchanged.';
+			break;
+		case 'Speed':
+			abilityMessage = applyPlayerStatusEffect({ type: 'speedNextAttack' })
+				? 'Your next attack has a 50% chance to miss.'
+				: 'Speed is already active; its effect is unchanged.';
+			break;
+		case 'Absorb':
+			absorb = true;
+			break;
+		case 'Rest':
+			monster.health = gameState.monsterMaxHealth ?? monster.health;
+			gameState.monsterStatusEffects.push({ type: 'restNextTurn', monsterName: monster.name });
+			abilityMessage = 'Monster restores its health and will miss its next turn.';
+			break;
+		case 'Smash':
+			gameState.monsterStatusEffects.push({ type: 'smashNextAttack', monsterName: monster.name });
+			abilityMessage = 'Monster prepares a 1.5x attack.';
+			break;
+		case 'Slice':
+			abilityMessage = applyPlayerStatusEffect({
+				type: 'slice',
+				damage: Math.max(1, Math.round(player.maxHealth * 0.1)),
+				turnsRemaining: 5
+			})
+				? 'Slice applied for 5 turns.'
+				: 'Slice is already active; its damage and duration are unchanged.';
+			break;
+		case 'Devour':
+			devour = true;
+			break;
+	}
+
+	const totalDamage = Math.max(0, Math.round((magicDamage + bonusDamage) * smashMultiplier));
+	const healthBeforeDamage = player.health;
+	if (totalDamage > 0) damagePlayer(totalDamage);
+
+	if (absorb) {
+		const actualMagicDamage = Math.min(
+			healthBeforeDamage,
+			Math.round(magicDamage * smashMultiplier)
+		);
+		const healing = Math.floor(actualMagicDamage / 2);
+		const maxHealth = gameState.monsterMaxHealth ?? monster.health;
+		monster.health = Math.min(maxHealth, monster.health + healing);
+		abilityMessage = `Monster absorbs ${healing} health.`;
+	}
+	if (devour) {
+		damagePlayer(Math.ceil(player.health / 2));
+		abilityMessage = 'Devour halves your remaining health.';
+	}
+	if (abilityBlocked) abilityMessage = `Your ability shield blocks ${monster.ability}.`;
+
+	const damageMessage =
+		totalDamage > 0
+			? `Monster uses ${monster.ability} for ${totalDamage} damage.`
+			: `Monster uses ${monster.ability}, but your magic defense blocks the magic damage.`;
+	return [damageMessage, abilityMessage].filter(Boolean).join(' ');
 }
 
-export function attackMonster(amount: number): void {
+export function attackMonster(amount: number): boolean {
 	const monster = gameState.monster;
-	if (!monster) return;
+	if (!monster) return false;
 
 	monster.health = Math.max(0, monster.health - amount);
 	if (monster.health === 0) {
@@ -56,10 +555,24 @@ export function attackMonster(amount: number): void {
 		showCombatMessage('player', 'You defeated the monster!');
 		gameState.monsterDefeated = true;
 		gameState.numberOfMonstersDefeated += 1;
-		return;
+		gameState.runWon = gameState.numberOfMonstersDefeated >= gameState.monsterOrder.length;
+		gameState.lastGoldReward = Math.round(
+			monster.rewardGold * (1 + gameState.goldBonus) * (monster.elite ? ELITE_GOLD_MULTIPLIER : 1)
+		);
+		gameState.inventory.gold += gameState.lastGoldReward;
+		if (gameState.runWon) {
+			gameState.shopOpen = false;
+		} else if (gameState.numberOfMonstersDefeated === 99) {
+			gameState.bossBlessingPending = true;
+			gameState.shopOpen = false;
+		} else if (gameState.numberOfMonstersDefeated % 10 === 0) {
+			gameState.tierUpgradePending = true;
+			gameState.shopOpen = false;
+		}
+		return true;
 	}
-
-	scheduleMonsterAttack(monster);
+	if (monster.elite && amount > 0) gameState.monsterEnrageStacks += 1;
+	return false;
 }
 
 function scheduleMonsterAttack(monster: Monster) {
@@ -71,7 +584,10 @@ function scheduleMonsterAttack(monster: Monster) {
 		}
 
 		const message = calculateAttackPlayerDamage();
-		if (message) showCombatMessage('monster', message);
+		if (message) {
+			gameState.lastMonsterMove = message;
+			showCombatMessage('monster', message);
+		}
 		setTimeout(() => {
 			gameState.turnInProgress = false;
 		}, COMBAT_MESSAGE_DURATION_MS);
@@ -84,26 +600,192 @@ function showCombatMessage(target: 'player' | 'monster', text: string) {
 	message.id += 1;
 }
 
-export function calculateAttackMonsterDamage() {
-	const rollD10Result = rollD10();
+function tickPlayerDamageEffects(): string[] {
+	const messages: string[] = [];
+	const remaining: PlayerStatusEffect[] = [];
+	for (const effect of gameState.player.statusEffects) {
+		if (effect.type === 'burn' || effect.type === 'poison' || effect.type === 'slice') {
+			damagePlayer(effect.damage);
+			effect.turnsRemaining -= 1;
+			messages.push(`${effect.type} deals ${effect.damage} damage.`);
+			if (effect.turnsRemaining > 0) remaining.push(effect);
+		} else {
+			remaining.push(effect);
+		}
+	}
+	gameState.player.statusEffects = remaining;
+	return messages;
+}
+
+function finishPlayerAction(
+	monster: Monster,
+	message: string,
+	monsterDefeated = false,
+	scheduleMonsterResponse = true
+) {
+	const messages = [message, ...tickPlayerDamageEffects()].filter(Boolean);
+	if (monsterDefeated && gameState.player.health > 0 && gameState.player.healthRegen > 0) {
+		const regeneration = Math.max(
+			1,
+			Math.round((gameState.player.maxHealth * gameState.player.healthRegen * 1.5) / 100)
+		);
+		gameState.player.health = Math.min(
+			gameState.player.maxHealth,
+			gameState.player.health + regeneration
+		);
+	}
+	if (monsterDefeated && gameState.tierUpgradePending) {
+		const healed = Math.round(gameState.player.maxHealth * TIER_HEAL_RATIO);
+		gameState.player.health = Math.min(gameState.player.maxHealth, gameState.player.health + healed);
+		gameState.player.statusEffects = [];
+		messages.push(
+			TIER_HEAL_RATIO >= 1
+				? 'Tier reached! Your health is fully restored.'
+				: `Tier reached! You recover ${healed} health.`
+		);
+	}
+	if (gameState.player.health === 0) messages.push('You have been defeated.');
+	if (messages.length > 0) {
+		gameState.lastPlayerMove = messages.join(' ');
+		showCombatMessage('player', gameState.lastPlayerMove);
+	}
+
+	if (
+		scheduleMonsterResponse &&
+		!monsterDefeated &&
+		gameState.player.health > 0 &&
+		gameState.monster === monster &&
+		monster.health > 0
+	) {
+		scheduleMonsterAttack(monster);
+	}
+}
+
+function consumePlayerAttackModifiers() {
+	let halfCount = 0;
+	let speedCount = 0;
+	const remaining: PlayerStatusEffect[] = [];
+	for (const effect of gameState.player.statusEffects) {
+		if (effect.type === 'halveNextAttack') halfCount += 1;
+		else if (effect.type === 'speedNextAttack') speedCount += 1;
+		else remaining.push(effect);
+	}
+	gameState.player.statusEffects = remaining;
+	return { halfCount, speedCount };
+}
+
+function calculateAttackMonsterDamageInternal(scheduleMonsterResponse = true) {
 	const { player, monster } = gameState;
-	if (!monster || gameState.turnInProgress) return;
+	if (!monster) return;
+	if (scheduleMonsterResponse && gameState.turnInProgress) return;
+
+	const stunIndex = player.statusEffects.findIndex(
+		(effect) => effect.type === 'stun' || effect.type === 'freeze'
+	);
+	if (stunIndex !== -1) {
+		const [effect] = player.statusEffects.splice(stunIndex, 1);
+		finishPlayerAction(
+			monster,
+			effect.type === 'freeze'
+				? 'You are frozen and lose your attack!'
+				: 'You are stunned and lose your attack!',
+			false,
+			scheduleMonsterResponse
+		);
+		return;
+	}
+
+	const { halfCount, speedCount } = consumePlayerAttackModifiers();
+	const rollD10Result = rollD10();
 
 	if (rollD10Result === 0) {
-		showCombatMessage('player', 'Miss!');
-		scheduleMonsterAttack(monster);
+		finishPlayerAction(monster, 'Miss!', false, scheduleMonsterResponse);
 		return;
 	}
+	for (let index = 0; index < speedCount; index++) {
+		if (Math.random() < 0.5) {
+			finishPlayerAction(monster, 'Speed causes your attack to miss!', false, scheduleMonsterResponse);
+			return;
+		}
+	}
 
-	const damage = Math.round(player.attack * (rollD10Result * 1.1) - monster.defense);
+	const boostedStats = getBoostedPlayerStats();
+	const physicalDamage = Math.max(
+		0,
+		calculateAttackDamage(boostedStats.attack, monster.defense, rollD10Result)
+	);
+	const magicDamage = rollPlayerMagicHit() ? boostedStats.magicPower : 0;
+	const damage = Math.round(
+		(physicalDamage + magicDamage) * Math.pow(0.5, halfCount)
+	);
 	if (damage <= 0) {
-		showCombatMessage('player', 'Blocked!');
-		scheduleMonsterAttack(monster);
+		finishPlayerAction(monster, 'Blocked!', false, scheduleMonsterResponse);
 		return;
 	}
 
-	showCombatMessage('player', `You hit for ${damage} damage!`);
-	attackMonster(damage);
+	const monsterDefeated = attackMonster(damage);
+	const baseHitMessage =
+		magicDamage > 0
+			? `You hit for ${physicalDamage} physical + ${magicDamage} magic damage (${damage} total)!`
+			: `You hit for ${damage} damage!`;
+	const hitMessage =
+		monster.elite && !monsterDefeated
+			? `${baseHitMessage} The elite grows enraged! (+${Math.round(gameState.monsterEnrageStacks * ENRAGE_PER_STACK * 100)}% damage)`
+			: baseHitMessage;
+	finishPlayerAction(monster, hitMessage, monsterDefeated, scheduleMonsterResponse);
+}
+
+export function calculateAttackMonsterDamage() {
+	calculateAttackMonsterDamageInternal(true);
+}
+
+export function calculateFiveFastAttacks() {
+	const { monster, player } = gameState;
+	if (
+		!monster ||
+		monster.health <= 0 ||
+		gameState.turnInProgress ||
+		gameState.runLost ||
+		gameState.runWon ||
+		gameState.monsterDefeated ||
+		player.health <= 0
+	)
+		return false;
+
+	gameState.turnInProgress = true;
+
+	for (let attack = 0; attack < 5; attack++) {
+		if (
+			gameState.runLost ||
+			gameState.runWon ||
+			gameState.monsterDefeated ||
+			gameState.player.health <= 0 ||
+			!gameState.monster ||
+			gameState.monster.health <= 0
+		)
+			break;
+
+		calculateAttackMonsterDamageInternal(false);
+
+		if (
+			gameState.runLost ||
+			gameState.runWon ||
+			gameState.monsterDefeated ||
+			gameState.player.health <= 0 ||
+			!gameState.monster ||
+			gameState.monster.health <= 0
+		)
+			break;
+
+		const monsterMessage = calculateAttackPlayerDamage();
+		if (monsterMessage) {
+			gameState.lastMonsterMove = monsterMessage;
+			showCombatMessage('monster', monsterMessage);
+		}
+	}
+
+	gameState.turnInProgress = false;
+	return true;
 }
 
 export function useHealthPotion() {
@@ -112,6 +794,6 @@ export function useHealthPotion() {
 	if (gameState.turnInProgress || player.health >= player.maxHealth || inventory.healthPotions <= 0)
 		return;
 
-	player.health = Math.min(player.maxHealth, player.health + 25);
+	player.health = Math.min(player.maxHealth, player.health + POTION_HEAL_AMOUNT);
 	inventory.healthPotions -= 1;
 }

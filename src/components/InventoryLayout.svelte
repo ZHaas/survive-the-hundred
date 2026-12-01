@@ -20,7 +20,9 @@
 		</span>
 		<span in:fly={{ y: -60, duration: 400, delay: 120 }} class="ml-6 flex items-center">
 			<FlaskCanonical size={36} class="text-orange-200" />
-			<span class="ml-3 text-4xl text-orange-200">= {gameState.inventory.healthPotions}</span>
+			<span class="ml-3 text-4xl text-orange-200">
+				= {gameState.inventory.healthPotions}/{gameState.inventory.maxPotions}
+			</span>
 		</span>
 	{/if}
 </div>

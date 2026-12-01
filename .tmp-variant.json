@@ -1,0 +1,250 @@
+{
+  "attack": {
+    "bossReached": "425/500 (85%)",
+    "deathsByTier": [
+      "T1: 0 (0%)",
+      "T2: 0 (0%)",
+      "T3: 0 (0%)",
+      "T4: 0 (0%)",
+      "T5: 0 (0%)",
+      "T6: 0 (0%)",
+      "T7: 0 (0%)",
+      "T8: 9 (1.8%)",
+      "T9: 44 (8.8%)",
+      "T10: 22 (4.4%)"
+    ],
+    "deadliestMonsterNumbers": [
+      {
+        "monsterNumber": 85,
+        "deaths": 14
+      },
+      {
+        "monsterNumber": 84,
+        "deaths": 6
+      },
+      {
+        "monsterNumber": 87,
+        "deaths": 6
+      },
+      {
+        "monsterNumber": 75,
+        "deaths": 4
+      },
+      {
+        "monsterNumber": 82,
+        "deaths": 4
+      },
+      {
+        "monsterNumber": 90,
+        "deaths": 4
+      },
+      {
+        "monsterNumber": 92,
+        "deaths": 4
+      },
+      {
+        "monsterNumber": 93,
+        "deaths": 4
+      }
+    ],
+    "topKillers": [
+      [
+        "BOSS Black and White Rex",
+        37
+      ],
+      [
+        "BOSS Eater Of Worlds",
+        34
+      ],
+      [
+        "BOSS Black and White Cerberus",
+        34
+      ],
+      [
+        "BOSS Rainbow Rex",
+        30
+      ],
+      [
+        "BOSS Black and White Gorilla",
+        26
+      ],
+      [
+        "BOSS World Eater",
+        26
+      ],
+      [
+        "BOSS Rainbow Gorilla",
+        24
+      ],
+      [
+        "Lightning Dragon",
+        15
+      ]
+    ],
+    "oneHitKillPctByTier": [
+      "T1: 77.7% of 5000",
+      "T2: 67.5% of 5000",
+      "T3: 46.7% of 5000",
+      "T4: 19.8% of 5000",
+      "T5: 13% of 5000",
+      "T6: 0.5% of 5000",
+      "T7: 0.1% of 5000",
+      "T8: 0% of 4941",
+      "T9: 0% of 4675",
+      "T10: 0% of 4099"
+    ],
+    "avgPlayerAtBoss": {
+      "maxHealth": 262,
+      "attack": 25.2,
+      "defense": 5,
+      "magicPower": 6.2,
+      "magicDefense": 4,
+      "healthRegen": 3
+    },
+    "bossWinsByBlessing": {
+      "none": "194 wins = 38.8% of all runs, 45.6% of boss fights; avg boss HP left on loss 47.3%",
+      "physicalShield": "233 wins = 46.6% of all runs, 54.8% of boss fights; avg boss HP left on loss 47.8%",
+      "magicShield": "230 wins = 46% of all runs, 54.1% of boss fights; avg boss HP left on loss 46.4%",
+      "statusShield": "224 wins = 44.8% of all runs, 52.7% of boss fights; avg boss HP left on loss 49.7%",
+      "revivePotion": "297 wins = 59.4% of all runs, 69.9% of boss fights; avg boss HP left on loss 50.9%"
+    },
+    "bossWinPctByBoss": {
+      "Black and White Rex": "n=37 none:0 physicalShield:5.4 magicShield:8.1 statusShield:5.4 revivePotion:27",
+      "Rainbow Kraken": "n=35 none:82.9 physicalShield:91.4 magicShield:91.4 statusShield:91.4 revivePotion:100",
+      "Black and White Gorilla": "n=47 none:44.7 physicalShield:59.6 magicShield:51.1 statusShield:44.7 revivePotion:91.5",
+      "World Eater": "n=28 none:7.1 physicalShield:17.9 magicShield:14.3 statusShield:7.1 revivePotion:46.4",
+      "Rainbow Cerberus": "n=35 none:85.7 physicalShield:94.3 magicShield:94.3 statusShield:91.4 revivePotion:100",
+      "Rainbow Gorilla": "n=39 none:38.5 physicalShield:61.5 magicShield:66.7 statusShield:64.1 revivePotion:82.1",
+      "Black and White Unicorn": "n=42 none:97.6 physicalShield:100 magicShield:97.6 statusShield:100 revivePotion:100",
+      "Eater Of Worlds": "n=34 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Rainbow Rex": "n=38 none:21.1 physicalShield:39.5 magicShield:39.5 statusShield:47.4 revivePotion:84.2",
+      "Rainbow Unicorn": "n=32 none:84.4 physicalShield:90.6 magicShield:90.6 statusShield:90.6 revivePotion:93.8",
+      "Black and White Kraken": "n=24 none:87.5 physicalShield:91.7 magicShield:95.8 statusShield:87.5 revivePotion:100",
+      "Black and White Cerberus": "n=34 none:0 physicalShield:2.9 magicShield:0 statusShield:0 revivePotion:2.9"
+    }
+  },
+  "balanced": {
+    "bossReached": "491/500 (98.2%)",
+    "deathsByTier": [
+      "T1: 0 (0%)",
+      "T2: 0 (0%)",
+      "T3: 0 (0%)",
+      "T4: 1 (0.2%)",
+      "T5: 0 (0%)",
+      "T6: 0 (0%)",
+      "T7: 0 (0%)",
+      "T8: 1 (0.2%)",
+      "T9: 5 (1%)",
+      "T10: 2 (0.4%)"
+    ],
+    "deadliestMonsterNumbers": [
+      {
+        "monsterNumber": 88,
+        "deaths": 2
+      },
+      {
+        "monsterNumber": 36,
+        "deaths": 1
+      },
+      {
+        "monsterNumber": 75,
+        "deaths": 1
+      },
+      {
+        "monsterNumber": 83,
+        "deaths": 1
+      },
+      {
+        "monsterNumber": 86,
+        "deaths": 1
+      },
+      {
+        "monsterNumber": 89,
+        "deaths": 1
+      },
+      {
+        "monsterNumber": 92,
+        "deaths": 1
+      },
+      {
+        "monsterNumber": 97,
+        "deaths": 1
+      }
+    ],
+    "topKillers": [
+      [
+        "BOSS Black and White Gorilla",
+        45
+      ],
+      [
+        "BOSS Rainbow Rex",
+        44
+      ],
+      [
+        "BOSS Black and White Rex",
+        43
+      ],
+      [
+        "BOSS Rainbow Gorilla",
+        42
+      ],
+      [
+        "BOSS Eater Of Worlds",
+        39
+      ],
+      [
+        "BOSS Black and White Cerberus",
+        38
+      ],
+      [
+        "BOSS World Eater",
+        31
+      ],
+      [
+        "BOSS Rainbow Kraken",
+        24
+      ]
+    ],
+    "oneHitKillPctByTier": [
+      "T1: 18.2% of 5000",
+      "T2: 8.7% of 5000",
+      "T3: 1.4% of 5000",
+      "T4: 0.4% of 4995",
+      "T5: 0.5% of 4990",
+      "T6: 0% of 4990",
+      "T7: 0% of 4990",
+      "T8: 0% of 4984",
+      "T9: 0% of 4959",
+      "T10: 0% of 4573"
+    ],
+    "avgPlayerAtBoss": {
+      "maxHealth": 259.5,
+      "attack": 13.8,
+      "defense": 13.6,
+      "magicPower": 14.7,
+      "magicDefense": 13,
+      "healthRegen": 12.2
+    },
+    "bossWinsByBlessing": {
+      "none": "147 wins = 29.4% of all runs, 29.9% of boss fights; avg boss HP left on loss 51.9%",
+      "physicalShield": "186 wins = 37.2% of all runs, 37.9% of boss fights; avg boss HP left on loss 51.2%",
+      "magicShield": "181 wins = 36.2% of all runs, 36.9% of boss fights; avg boss HP left on loss 50.8%",
+      "statusShield": "163 wins = 32.6% of all runs, 33.2% of boss fights; avg boss HP left on loss 50.4%",
+      "revivePotion": "235 wins = 47% of all runs, 47.9% of boss fights; avg boss HP left on loss 49.3%"
+    },
+    "bossWinPctByBoss": {
+      "Black and White Rex": "n=43 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Rainbow Kraken": "n=43 none:44.2 physicalShield:69.8 magicShield:69.8 statusShield:60.5 revivePotion:90.7",
+      "Black and White Gorilla": "n=48 none:6.3 physicalShield:18.8 magicShield:10.4 statusShield:6.3 revivePotion:27.1",
+      "World Eater": "n=31 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:3.2",
+      "Rainbow Cerberus": "n=41 none:58.5 physicalShield:75.6 magicShield:73.2 statusShield:63.4 revivePotion:90.2",
+      "Rainbow Gorilla": "n=45 none:6.7 physicalShield:17.8 magicShield:17.8 statusShield:15.6 revivePotion:44.4",
+      "Eater Of Worlds": "n=39 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Rainbow Rex": "n=46 none:4.3 physicalShield:10.9 magicShield:8.7 statusShield:4.3 revivePotion:28.3",
+      "Black and White Unicorn": "n=48 none:97.9 physicalShield:100 magicShield:97.9 statusShield:97.9 revivePotion:100",
+      "Black and White Cerberus": "n=38 none:0 physicalShield:0 magicShield:0 statusShield:0 revivePotion:0",
+      "Rainbow Unicorn": "n=37 none:64.9 physicalShield:73 magicShield:75.7 statusShield:73 revivePotion:94.6",
+      "Black and White Kraken": "n=32 none:78.1 physicalShield:87.5 magicShield:90.6 statusShield:78.1 revivePotion:90.6"
+    }
+  }
+}

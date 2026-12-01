@@ -1,0 +1,72 @@
+{
+ "attack": {
+  "bossReached": "310/500 (62%)",
+  "deathsByTier": "T1:0% T2:0% T3:0% T4:6% T5:0% T6:0% T7:9.6% T8:13.6% T9:7% T10:1.8%",
+  "oneHitPctByTier": "T1:77.7% T2:83.3% T3:27.6% T4:6.8% T5:0.4% T6:0% T7:0% T8:0% T9:0% T10:0%",
+  "topKillers": "Ice Orc 18, Ice Serpent 12, Ice Great Orc 11, Stun Dragon 9, Ice Beholder 8, Ice Dragon 8",
+  "avgAtBoss": "attack 28.5, defense 2, healthRegen 0, magicPower 3, magicDefense 1, maxHealth 275.2",
+  "overallWinPct": {
+   "none": "11.6% of runs, 18.7% of boss fights",
+   "physicalShield": "18.8% of runs, 30.3% of boss fights",
+   "magicShield": "19.2% of runs, 31% of boss fights",
+   "statusShield": "19.6% of runs, 31.6% of boss fights",
+   "revivePotion": "19.6% of runs, 31.6% of boss fights"
+  },
+  "bossWinPctAllBossesForced": {
+   "none": 19.9,
+   "physicalShield": 31.3,
+   "magicShield": 32.9,
+   "statusShield": 31.3,
+   "revivePotion": 36.6
+  },
+  "perBossForced": {
+   "Rainbow Unicorn": "none 24.5 | physical 34.5 | magic 36.5 | status 35.5 | revive 30.3",
+   "Black and White Unicorn": "none 19.4 | physical 32.3 | magic 33.2 | status 24.5 | revive 33.9",
+   "Black and White Kraken": "none 22.9 | physical 31.6 | magic 55.8 | status 56.5 | revive 41.6",
+   "Rainbow Kraken": "none 24.5 | physical 34.5 | magic 36.5 | status 35.5 | revive 30.3",
+   "Rainbow Cerberus": "none 21 | physical 39 | magic 35.8 | status 36.8 | revive 24.8",
+   "Black and White Cerberus": "none 24.5 | physical 32.9 | magic 30 | status 31 | revive 41.9",
+   "Black and White Gorilla": "none 14.5 | physical 30.6 | magic 25.8 | status 27.4 | revive 23.9",
+   "Rainbow Gorilla": "none 23.2 | physical 32.6 | magic 36.1 | status 30.6 | revive 53.5",
+   "Rainbow Rex": "none 21.6 | physical 35.8 | magic 36.1 | status 29 | revive 52.9",
+   "Black and White Rex": "none 25.5 | physical 40.3 | magic 40 | status 46.1 | revive 55.5",
+   "World Eater": "none 14.5 | physical 25.2 | magic 23.9 | status 18.7 | revive 40.3",
+   "Eater Of Worlds": "none 2.9 | physical 6.8 | magic 5.2 | status 3.9 | revive 9.7"
+  }
+ },
+ "balanced": {
+  "bossReached": "282/500 (56.4%)",
+  "deathsByTier": "T1:0% T2:0% T3:0% T4:14.2% T5:20.6% T6:2.4% T7:2.6% T8:2.8% T9:1% T10:0%",
+  "oneHitPctByTier": "T1:18.3% T2:9.1% T3:0.1% T4:0% T5:0% T6:0% T7:0% T8:0% T9:0% T10:0%",
+  "topKillers": "Ice Orc 17, Ice Troll 16, Lightning Troll 16, Poison Troll 16, Fire Troll 13, Critical Wizard 10",
+  "avgAtBoss": "attack 12, defense 11.8, healthRegen 11.7, magicPower 12.3, magicDefense 11.2, maxHealth 280.5",
+  "overallWinPct": {
+   "none": "10.4% of runs, 18.4% of boss fights",
+   "physicalShield": "17.6% of runs, 31.2% of boss fights",
+   "magicShield": "18.8% of runs, 33.3% of boss fights",
+   "statusShield": "18.2% of runs, 32.3% of boss fights",
+   "revivePotion": "13.6% of runs, 24.1% of boss fights"
+  },
+  "bossWinPctAllBossesForced": {
+   "none": 17.6,
+   "physicalShield": 28.9,
+   "magicShield": 31.7,
+   "statusShield": 31.5,
+   "revivePotion": 23.2
+  },
+  "perBossForced": {
+   "Rainbow Unicorn": "none 23 | physical 38.7 | magic 40.4 | status 34.4 | revive 27",
+   "Black and White Unicorn": "none 18.8 | physical 31.2 | magic 31.9 | status 27.3 | revive 27",
+   "Black and White Kraken": "none 24.5 | physical 36.2 | magic 66.7 | status 68.1 | revive 30.9",
+   "Rainbow Kraken": "none 23 | physical 38.7 | magic 40.4 | status 34.4 | revive 27",
+   "Rainbow Cerberus": "none 13.5 | physical 31.9 | magic 29.4 | status 30.9 | revive 15.6",
+   "Black and White Cerberus": "none 25.2 | physical 29.4 | magic 30.5 | status 45.4 | revive 31.6",
+   "Black and White Gorilla": "none 12.4 | physical 29.1 | magic 22 | status 20.6 | revive 17",
+   "Rainbow Gorilla": "none 21.6 | physical 33.7 | magic 35.1 | status 30.5 | revive 31.2",
+   "Rainbow Rex": "none 20.2 | physical 31.9 | magic 34.4 | status 31.6 | revive 28",
+   "Black and White Rex": "none 15.6 | physical 28 | magic 29.1 | status 36.5 | revive 20.6",
+   "World Eater": "none 10.3 | physical 13.8 | magic 16.3 | status 14.5 | revive 18.4",
+   "Eater Of Worlds": "none 2.8 | physical 4.3 | magic 4.6 | status 4.3 | revive 3.9"
+  }
+ }
+}
