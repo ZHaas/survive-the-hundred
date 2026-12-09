@@ -1,7 +1,7 @@
 <script lang="ts">
 	let tracks = [
 		{ label: 'Survive The Hundred', src: '/Music/Survive1.mp3', type: 'audio/mpeg' },
-		{ label: 'Survive The Hundred ... Again', src: '/Music/Survive2.wav', type: 'audio/wav' },
+		{ label: 'Survive The Hundred ... Again', src: '/Music/Survive2.mp3', type: 'audio/mpeg' },
 		{ label: 'Surviving The Hundred', src: '/Music/Survive3.mp3', type: 'audio/mpeg' },
 		{ label: 'Survive Kind of Day', src: '/Music/Survive5.mp3', type: 'audio/mpeg' },
 		{ label: 'Survive You Tomorrow', src: '/Music/Survive4.mp3', type: 'audio/mpeg' }
