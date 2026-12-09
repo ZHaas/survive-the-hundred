@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
-	import { onMount } from 'svelte';
 	import StatsLayout from '../components/StatsLayout.svelte';
 	import InventoryLayout from '../components/InventoryLayout.svelte';
 	import MonsterLayout from '../components/MonsterLayout.svelte';
@@ -22,7 +21,20 @@
 	import { buildShareText, describeKiller, getElementStyle } from '$lib/share.js';
 	import ShareRun from '../components/ShareRun.svelte';
 
-	let show = $state(false);
+	const pageDescription =
+		'Choose a hero, build your stats, and see how many of 100 monsters you can defeat in this browser survival game.';
+	const structuredData = {
+		'@context': 'https://schema.org',
+		'@type': 'VideoGame',
+		name: 'Survive The Hundred',
+		url: 'https://survivethehundred.com/',
+		description: pageDescription,
+		gamePlatform: 'Web browser'
+	};
+	const structuredDataJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+	const structuredDataScript =
+		'<scr' + 'ipt type="application/ld+json">' + structuredDataJson + '</scr' + 'ipt>';
+
 	//let purchasedCombatValue: number | undefined = undefined;
 	let characterImage = $state<string | undefined>(undefined);
 	let playerName = $state('');
@@ -72,15 +84,27 @@
 		return () => clearTimeout(timer);
 	});
 
-	onMount(() => {
-		show = true;
-	});
-
 	function selectTierUpgrade(upgrade: TierUpgrade) {
 		if (!tierStatPoint) return;
 		if (chooseTierUpgrade(upgrade, tierStatPoint)) tierStatPoint = null;
 	}
 </script>
+
+<svelte:head>
+	<title>Survive The Hundred | Browser Survival Game</title>
+	<meta name="description" content={pageDescription} />
+	<link rel="canonical" href="https://survivethehundred.com/" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="Survive The Hundred" />
+	<meta property="og:title" content="Survive The Hundred | Browser Survival Game" />
+	<meta property="og:description" content={pageDescription} />
+	<meta property="og:url" content="https://survivethehundred.com/" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="Survive The Hundred | Browser Survival Game" />
+	<meta name="twitter:description" content={pageDescription} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- JSON-LD is static and `<` is escaped above. -->
+	{@html structuredDataScript}
+</svelte:head>
 
 {#if showDefeatedMonsterModal}
 	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
@@ -319,24 +343,19 @@
 <div class="min-h-screen w-full overflow-x-hidden overflow-y-auto bg-cyan-950">
 	<MusicPlayer />
 	<div class="flex min-h-screen w-full flex-col items-center">
-		{#if show}
-			<div class="mt-10">
-				<h1
-					class="metal-mania text-8xl text-orange-200"
-					in:fly={{ x: -window.innerWidth, duration: 700 }}
-					style="position: relative; z-index: 2;"
+		<div class="mt-10">
+			<h1 class="metal-mania text-8xl text-orange-200">
+				<span in:fly={{ x: -300, duration: 700 }} style="position: relative; z-index: 2;">Survive</span>
+				<span
+					in:fly={{ x: 300, duration: 700, delay: 200 }}
+					style="display: block; margin-left: 4rem; position: relative; left: 1.5rem; z-index: 1;"
+					>The Hundred</span
 				>
-					Survive
-				</h1>
-				<h1
-					class="metal-mania text-8xl text-orange-200"
-					in:fly={{ x: window.innerWidth, duration: 700, delay: 200 }}
-					style="margin-left: 4rem; position: relative; left: 1.5rem; z-index: 1;"
-				>
-					The Hundred
-				</h1>
-			</div>
-		{/if}
+			</h1>
+		</div>
+		<p class="mt-3 max-w-2xl px-4 text-center text-orange-100/80">
+			{pageDescription}
+		</p>
 		{#if characterImage === undefined}
 			<!-- Character image not set -->
 			<div class="flex flex-wrap gap-4">
