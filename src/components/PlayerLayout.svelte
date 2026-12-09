@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Dices from 'lucide-svelte/icons/Dices';
+	import Dices from 'lucide-svelte/icons/dices';
 	import FlaskCanonical from 'lucide-svelte/icons/flask-conical';
 	import { fly } from 'svelte/transition';
 	import { onMount } from 'svelte';

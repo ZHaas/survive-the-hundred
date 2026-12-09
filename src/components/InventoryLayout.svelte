@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
 	import { onMount } from 'svelte';
-	import Gem from 'lucide-svelte/icons/Gem';
+	import Gem from 'lucide-svelte/icons/gem';
 	import FlaskCanonical from 'lucide-svelte/icons/flask-conical';
 	import { gameState } from '$lib/Stores/gameStats.svelte.js';
 
