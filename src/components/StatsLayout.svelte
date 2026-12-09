@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Swords from 'lucide-svelte/icons/Swords';
-	import ShieldPlus from 'lucide-svelte/icons/Shield-Plus';
-	import HeartPulse from 'lucide-svelte/icons/Heart-Pulse';
-	import Sparkles from 'lucide-svelte/icons/Sparkles';
+	import Swords from 'lucide-svelte/icons/swords';
+	import ShieldPlus from 'lucide-svelte/icons/shield-plus';
+	import HeartPulse from 'lucide-svelte/icons/heart-pulse';
+	import Sparkles from 'lucide-svelte/icons/sparkles';
 	import { fly } from 'svelte/transition';
 	import { onMount } from 'svelte';
 	import { gameState } from '$lib/Stores/gameStats.svelte.js';
