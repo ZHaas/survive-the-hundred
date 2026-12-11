@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+	<defs>
+		<radialGradient id="background" cx="50%" cy="38%" r="70%">
+			<stop stop-color="#164e63" />
+			<stop offset="1" stop-color="#061b22" />
+		</radialGradient>
+		<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+			<stop stop-color="#fff1d6" />
+			<stop offset="0.45" stop-color="#fed7aa" />
+			<stop offset="1" stop-color="#e87936" />
+		</linearGradient>
+	</defs>
+	<rect width="1024" height="1024" fill="url(#background)" />
+	<circle cx="512" cy="512" r="450" fill="none" stroke="#d9844c" stroke-opacity=".35" stroke-width="6" />
+	<circle cx="512" cy="512" r="427" fill="none" stroke="#fed7aa" stroke-opacity=".16" stroke-width="2" />
+	<path d="M222 366 314 311 348 311 334 355 334 660 365 692 365 710 207 710 207 692 239 660 239 409 203 420 203 396Z M440 319 555 319 596 362 583 390 596 410 596 647 555 705 440 705 400 662 411 635 400 614 400 376Z M472 382 472 642 484 654 513 654 525 641 525 381 513 370 484 370Z M665 319 780 319 821 362 808 390 821 410 821 647 780 705 665 705 625 662 636 635 625 614 625 376Z M697 382 697 642 709 654 738 654 750 641 750 381 738 370 709 370Z" fill="#020d11" fill-rule="evenodd" stroke="#020d11" stroke-linejoin="round" stroke-width="28" transform="translate(0 10)" />
+	<path d="M222 366 314 311 348 311 334 355 334 660 365 692 365 710 207 710 207 692 239 660 239 409 203 420 203 396Z M440 319 555 319 596 362 583 390 596 410 596 647 555 705 440 705 400 662 411 635 400 614 400 376Z M472 382 472 642 484 654 513 654 525 641 525 381 513 370 484 370Z M665 319 780 319 821 362 808 390 821 410 821 647 780 705 665 705 625 662 636 635 625 614 625 376Z M697 382 697 642 709 654 738 654 750 641 750 381 738 370 709 370Z" fill="url(#metal)" fill-rule="evenodd" stroke="#fbc792" stroke-linejoin="round" stroke-width="3" />
+</svg>
