@@ -1,4 +1,11 @@
 <script lang="ts">
+	import Music2 from 'lucide-svelte/icons/music-2';
+	import Slash from 'lucide-svelte/icons/slash';
+	import Volume2 from 'lucide-svelte/icons/volume-2';
+	import VolumeX from 'lucide-svelte/icons/volume-x';
+	import Button from './Button.svelte';
+	import { areSoundEffectsMuted, setSoundEffectsMuted } from '$lib/soundEffects.js';
+
 	let tracks = [
 		{ label: 'Survive The Hundred', src: '/Music/Survive1.mp3', type: 'audio/mpeg' },
 		{ label: 'Survive The Hundred ... Again', src: '/Music/Survive2.mp3', type: 'audio/mpeg' },
@@ -6,10 +13,11 @@
 		{ label: 'Survive Kind of Day', src: '/Music/Survive5.mp3', type: 'audio/mpeg' },
 		{ label: 'Survive You Tomorrow', src: '/Music/Survive4.mp3', type: 'audio/mpeg' }
 	];
-	let selectedTrack = tracks[0];
-	let isMuted = false;
+	let selectedTrack = $state(tracks[0]);
+	let isMuted = $state(false);
+	let isSoundEffectsMuted = $state(areSoundEffectsMuted());
 	let audioEl: HTMLAudioElement;
-	let needsUserPlay = true;
+	let needsUserPlay = $state(true);
 
 	function handleTrackChange(event: Event) {
 		const idx = +(event.target as HTMLSelectElement).value;
@@ -22,6 +30,11 @@
 	function toggleMute() {
 		isMuted = !isMuted;
 		audioEl.muted = isMuted;
+	}
+
+	function toggleSoundEffectsMute() {
+		isSoundEffectsMuted = !isSoundEffectsMuted;
+		setSoundEffectsMuted(isSoundEffectsMuted);
 	}
 
 	function tryAutoplay() {
@@ -44,28 +57,48 @@
 	});
 </script>
 
-<div class="music-controls m-10 flex items-center justify-end gap-4">
+<div
+	class="music-controls mx-0 my-1 flex w-full flex-wrap items-center justify-center gap-2 px-3 sm:m-8 sm:w-auto sm:justify-end sm:gap-4"
+>
 	<select
 		onchange={handleTrackChange}
-		class="custom-select cursor-pointer rounded-lg border-2 border-orange-200 bg-transparent px-4 py-1 text-2xl font-bold text-orange-200 transition hover:bg-orange-200 hover:text-cyan-950 focus:ring-2 focus:ring-orange-300 focus:outline-none"
+		class="custom-select h-12 min-w-0 flex-1 cursor-pointer rounded-lg border-2 border-orange-200 bg-transparent px-3 text-sm font-bold text-orange-200 transition hover:bg-orange-200 hover:text-cyan-950 focus:ring-2 focus:ring-orange-300 focus:outline-none sm:w-auto sm:flex-initial sm:px-4 sm:text-2xl"
 	>
 		{#each tracks as track, i (track.label)}
 			<option value={i} selected={track === selectedTrack}>{track.label}</option>
 		{/each}
 	</select>
-	<button
+	<Button
+		variant="icon"
+		class="shrink-0"
 		onclick={toggleMute}
-		class="rounded bg-orange-200 px-3 py-1 font-bold text-cyan-950 hover:bg-orange-300"
+		aria-label={isMuted ? 'Unmute music' : 'Mute music'}
+		aria-pressed={isMuted}
+		title={isMuted ? 'Unmute music' : 'Mute music'}
 	>
-		{isMuted ? 'Unmute' : 'Mute'}
-	</button>
+		<span class="relative flex size-6 items-center justify-center">
+			<Music2 size={22} aria-hidden="true" />
+			{#if isMuted}
+				<Slash class="absolute inset-0" size={24} aria-hidden="true" />
+			{/if}
+		</span>
+	</Button>
+	<Button
+		variant="icon"
+		class="shrink-0"
+		onclick={toggleSoundEffectsMute}
+		aria-label={isSoundEffectsMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+		aria-pressed={isSoundEffectsMuted}
+		title={isSoundEffectsMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+	>
+		{#if isSoundEffectsMuted}
+			<VolumeX size={22} />
+		{:else}
+			<Volume2 size={22} />
+		{/if}
+	</Button>
 	{#if needsUserPlay}
-		<button
-			onclick={tryAutoplay}
-			class="animate-pulse rounded bg-orange-200 px-3 py-1 font-bold text-cyan-950 hover:bg-orange-300"
-		>
-			▶ Play Music
-		</button>
+		<Button onclick={tryAutoplay} class="animate-pulse">▶ Play Music</Button>
 	{/if}
 </div>
 

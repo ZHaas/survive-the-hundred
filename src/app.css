@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+button:not(:disabled) {
+	cursor: pointer;
+}
+
 @property --animated-border-angle {
 	syntax: '<angle>';
 	inherits: false;
@@ -8,6 +12,11 @@
 
 .metal-mania {
 	font-family: 'Metal Mania', cursive;
+}
+
+.metal-mania :is(h1, h2, h3, h4),
+:is(h1, h2, h3, h4).metal-mania {
+	letter-spacing: 0.025em;
 }
 
 .animated-border {
@@ -81,15 +90,7 @@
 }
 
 .monster-frame {
-	border: 2px solid var(--element-color);
-	background: radial-gradient(
-		circle at 50% 60%,
-		color-mix(in srgb, var(--element-color) 22%, transparent),
-		transparent 70%
-	);
-	box-shadow:
-		0 0 18px -4px var(--element-color),
-		inset 0 0 24px -12px var(--element-color);
+	background: transparent;
 }
 
 .elite-frame {

@@ -1,15 +1,10 @@
 <script lang="ts">
 	import Dices from 'lucide-svelte/icons/dices';
-	import FlaskCanonical from 'lucide-svelte/icons/flask-conical';
 	import { fly } from 'svelte/transition';
 	import { onMount } from 'svelte';
-	import {
-		calculateAttackMonsterDamage,
-		calculateFiveFastAttacks,
-		gameState,
-		openInitialShop,
-		useHealthPotion
-	} from '$lib/Stores/gameStats.svelte.js';
+	import Button from './Button.svelte';
+	import HealthMeter from './HealthMeter.svelte';
+	import { gameState, openInitialShop } from '$lib/Stores/gameStats.svelte.js';
 	import type { PlayerStatusEffect } from '$lib/Stores/gameStats.svelte.js';
 
 	type Props = {
@@ -73,127 +68,62 @@
 		openInitialShop();
 	}
 
-	function describeStatus(effect: PlayerStatusEffect): string {
+	function getStatusBorderColor(effect: PlayerStatusEffect): string {
 		switch (effect.type) {
 			case 'burn':
+				return '#ef4444';
 			case 'poison':
+				return '#22c55e';
 			case 'slice':
-				return `${effect.type} (${effect.turnsRemaining} turns)`;
+				return '#f97316';
 			case 'stun':
-			case 'freeze':
-				return `${effect.type} (next attack)`;
-			case 'halveNextAttack':
-				return 'Blast (next attack half damage)';
 			case 'speedNextAttack':
-				return 'Speed (next attack may miss)';
+				return '#facc15';
+			case 'freeze':
+				return '#38bdf8';
+			case 'halveNextAttack':
+				return '#a855f7';
 		}
 	}
 
+	let statusBorderColor = $derived(
+		gameState.player.statusEffects[0]
+			? getStatusBorderColor(gameState.player.statusEffects[0])
+			: null
+	);
+
 	onMount(() => {
 		if (!playerName.trim()) generateFantasyName();
-		gameState.fastMode = localStorage.getItem('fastMode') === 'true';
 		nameInput?.focus();
 		show = true;
 	});
-
-	function toggleFastMode() {
-		gameState.fastMode = !gameState.fastMode;
-		localStorage.setItem('fastMode', String(gameState.fastMode));
-	}
 </script>
 
 <div
-	class="metal-mania flex min-h-[600px] w-[400px] flex-col items-center justify-start rounded-lg border-2 border-orange-200 p-6"
+	class="metal-mania flex h-full min-h-0 w-full max-w-[400px] min-w-0 flex-col items-center justify-start rounded-lg border-2 border-orange-200 p-2 sm:min-h-[600px] sm:p-6 xl:min-h-[640px] xl:max-w-[520px] xl:p-8"
+	style:border-color={statusBorderColor ?? '#fed7aa'}
+	style:box-shadow={statusBorderColor ? `0 0 18px -8px ${statusBorderColor}` : null}
 >
 	{#if show}
 		<div in:fly={{ y: -60, duration: 400, delay: 20 }} class="flex w-full flex-col items-center">
 			<h2
-				class="mb-2 flex h-14 w-full items-center justify-center text-center text-2xl text-orange-100"
+				class="mb-1 flex min-h-8 w-full items-center justify-center text-center text-sm leading-tight text-orange-100 sm:mb-2 sm:h-14 sm:text-2xl xl:text-3xl"
 			>
 				{playerName}
 			</h2>
-			<div class="flex h-24 w-full items-center justify-center gap-6">
-				<button
-					class="animated-border rounded-lg border-2 border-orange-200 bg-transparent px-6 py-1 text-2xl font-bold text-orange-200 transition hover:bg-orange-200 hover:text-cyan-950 disabled:cursor-not-allowed disabled:opacity-60"
-					onclick={calculateAttackMonsterDamage}
-					disabled={gameState.turnInProgress}
-				>
-					Attack!
-				</button>
-				<button
-					class="h-[40px] min-w-[72px] rounded-lg border-2 border-orange-200 px-3 text-2xl font-bold transition
-					{gameState.turnInProgress
-						? 'cursor-not-allowed bg-gray-400 text-gray-600 opacity-60'
-						: 'bg-transparent text-orange-200 hover:bg-orange-200 hover:text-cyan-950'}"
-					onclick={calculateFiveFastAttacks}
-					disabled={gameState.turnInProgress}
-				>
-					x5
-				</button>
-				<button
-					class="relative flex h-[40px] w-[40px] items-center justify-center rounded-lg border-2 border-orange-200 transition
-					{gameState.turnInProgress ||
-					gameState.player.health >= gameState.player.maxHealth ||
-					gameState.inventory.healthPotions <= 0
-						? 'cursor-not-allowed bg-gray-400 text-gray-600 opacity-60'
-						: 'bg-transparent text-orange-200 hover:bg-orange-200 hover:text-cyan-950'}"
-					onclick={useHealthPotion}
-					disabled={gameState.turnInProgress ||
-						gameState.player.health >= gameState.player.maxHealth ||
-						gameState.inventory.healthPotions <= 0}
-					aria-label="Use health potion"
-					title="Use health potion"
-				>
-					<FlaskCanonical size={24} />
-					<span
-						class="absolute -right-2 -top-2 min-w-5 rounded-full border border-orange-200 bg-cyan-950 px-1 text-xs font-bold leading-5 text-orange-100"
-					>
-						{gameState.inventory.healthPotions}
-					</span>
-				</button>
-			</div>
-			<div
-				class="order-2 mt-4 flex h-20 w-full max-w-[352px] shrink-0 flex-col items-center justify-center overflow-y-auto border-y border-orange-200/50 bg-slate-950/40 px-3 py-2 text-center"
-				role="status"
-				aria-live="polite"
-				aria-label="Your last move and active effects"
-			>
-				{#if gameState.lastPlayerMove}
-					<span class="text-xs font-bold text-orange-200 uppercase">Your last move</span>
-					<p class="mt-1 text-sm leading-snug text-orange-50">{gameState.lastPlayerMove}</p>
-				{/if}
-				{#if gameState.player.statusEffects.length > 0}
-					<div class="flex flex-wrap justify-center gap-2 py-1">
-						{#each gameState.player.statusEffects as effect, index (`${effect.type}-${index}`)}
-							<span
-								class="rounded border border-rose-300/70 bg-rose-950/70 px-2 py-1 text-center text-sm text-orange-100"
-							>
-								{describeStatus(effect)}
-							</span>
-						{/each}
-					</div>
-				{/if}
-			</div>
+			<HealthMeter
+				current={gameState.player.health}
+				maximum={gameState.player.maxHealth}
+				color={statusBorderColor ?? '#fdba74'}
+			/>
 			{#if characterImage}
-				<button
-					type="button"
-					class="order-1 mt-4 rounded-full border px-4 py-1 text-sm font-bold transition
-					{gameState.fastMode
-						? 'border-orange-200 bg-orange-200 text-cyan-950'
-						: 'border-orange-200/60 text-orange-200 hover:bg-orange-200/10'}"
-					aria-pressed={gameState.fastMode}
-					title="Skip the shop between monsters (tier rewards and blessings still appear)"
-					onclick={toggleFastMode}
-				>
-					Fast Mode: {gameState.fastMode ? 'On' : 'Off'}
-				</button>
 				<div
-					class="relative order-1 mt-2 flex h-72 w-full max-w-[352px] items-center justify-center overflow-hidden rounded-lg"
+					class="relative mt-2 aspect-[2/3] w-full max-w-[352px] items-center justify-center overflow-hidden rounded-lg sm:mt-4 sm:aspect-auto sm:h-72 xl:h-80 xl:max-w-[440px]"
 				>
 					<img
 						src={characterImage}
 						alt="Selected hero"
-						class="block max-h-full max-w-full object-contain"
+						class="block h-full w-full object-contain"
 					/>
 					{#if gameState.combatMessages.player.text}
 						{#key gameState.combatMessages.player.id}
@@ -209,6 +139,13 @@
 					{/if}
 				</div>
 			{/if}
+			<p
+				class="mt-2 h-10 w-full overflow-hidden text-center text-[10px] leading-tight text-orange-100 sm:h-12 sm:text-sm"
+				role="status"
+				aria-live="polite"
+			>
+				{gameState.lastPlayerMove || ' '}
+			</p>
 		</div>
 	{/if}
 </div>
@@ -234,29 +171,26 @@
 						id="player-name"
 						bind:this={nameInput}
 						bind:value={playerName}
+						class="h-12 min-w-0 flex-1 border-b border-orange-200/70 bg-transparent px-2 text-center text-xl tracking-wider outline-none placeholder:text-orange-100/60 focus:border-orange-100"
 						maxlength="32"
 						spellcheck="false"
 						autocomplete="off"
 						placeholder="Enter player name"
-						class="min-w-0 flex-1 border-b border-orange-200/70 bg-transparent px-2 py-2 text-center text-xl outline-none placeholder:text-orange-100/60 focus:border-orange-100"
 					/>
-					<button
+					<Button
+						variant="icon"
 						type="button"
-						class="flex size-11 shrink-0 items-center justify-center rounded border border-orange-200/60 transition hover:bg-orange-200 hover:text-cyan-950 focus-visible:outline-2 focus-visible:outline-orange-100"
+						class="shrink-0"
 						aria-label="Generate fantasy name"
 						title="Generate fantasy name"
 						onclick={generateFantasyName}
 					>
 						<Dices size={20} />
-					</button>
+					</Button>
 				</div>
-				<button
-					type="submit"
-					class="rounded-lg border-2 border-orange-200 px-6 py-2 text-xl font-bold text-orange-200 transition hover:bg-orange-200 hover:text-cyan-950 disabled:cursor-not-allowed disabled:opacity-50"
-					disabled={!playerName.trim()}
-				>
+				<Button type="submit" class="w-full text-xl" disabled={!playerName.trim()}>
 					Begin Run
-				</button>
+				</Button>
 			</form>
 		</dialog>
 	</div>
