@@ -114,7 +114,7 @@ export type ShareLink = { name: string; href: string; textOmitted?: boolean };
 export function buildShareLinks(text: string, url: string): ShareLink[] {
 	const t = encodeURIComponent(text);
 	const u = encodeURIComponent(url);
-	const title = encodeURIComponent(text.split('\n').slice(0, 2).join(' '));
+	// const title = encodeURIComponent(text.split('\n').slice(0, 2).join(' '));
 	return [
 		{ name: 'X', href: `https://x.com/intent/post?text=${t}` },
 		// Facebook ignores prefilled text, so the share text is copied for pasting instead.

@@ -1,4 +1,5 @@
 import type { Monster } from '$lib/Models/MonsterModel.js';
+import { playSoundEffect } from '$lib/soundEffects.js';
 
 const COMBAT_MESSAGE_DURATION_MS = 800;
 const PHYSICAL_SHIELD_AMOUNT = 100;
@@ -27,11 +28,7 @@ export type UpgradeablePlayerStat =
 	| 'magicDefense'
 	| 'healthRegen';
 export type TierUpgrade = 'health' | 'gold' | 'potions' | 'magic';
-export type FinalBlessing =
-	| 'physicalShield'
-	| 'magicShield'
-	| 'statusShield'
-	| 'revivePotion';
+export type FinalBlessing = 'physicalShield' | 'magicShield' | 'statusShield' | 'revivePotion';
 
 type MonsterStatusEffect =
 	| { type: 'smashNextAttack'; monsterName: string }
@@ -111,6 +108,7 @@ export function damagePlayer(amount: number): boolean {
 		gameState.player.health = Math.min(gameState.player.maxHealth, POTION_HEAL_AMOUNT);
 		gameState.runLost = false;
 		gameState.turnInProgress = false;
+		playSoundEffect('potion');
 		return true;
 	}
 
@@ -226,6 +224,7 @@ export function buyPotion() {
 
 	inventory.gold -= price;
 	inventory.healthPotions += 1;
+	playSoundEffect('purchase');
 	return true;
 }
 
@@ -241,6 +240,7 @@ export function chooseFinalBlessing(blessing: FinalBlessing) {
 	gameState.revivePotionAvailable = blessing === 'revivePotion';
 
 	gameState.bossBlessingPending = false;
+	playSoundEffect('upgrade');
 	return true;
 }
 
@@ -266,6 +266,7 @@ export function chooseTierUpgrade(upgrade: TierUpgrade, statPoint: UpgradeablePl
 
 	gameState.player[statPoint] += 1;
 	gameState.tierUpgradePending = false;
+	playSoundEffect('upgrade');
 	return true;
 }
 
@@ -300,6 +301,7 @@ export function buyStatUpgrade(stat: UpgradeablePlayerStat) {
 	gameState.inventory.gold -= price;
 	gameState.statUpgradePurchases[stat] += 1;
 	gameState.player[stat] += gameState.statUpgradePurchases[stat] % 5 === 0 ? 2 : 1;
+	playSoundEffect('purchase');
 	return true;
 }
 
@@ -347,6 +349,7 @@ function applyPlayerStatusEffect(effect: PlayerStatusEffect): boolean {
 	}
 
 	gameState.player.statusEffects.push(effect);
+	playSoundEffect(effect.type);
 	return true;
 }
 
@@ -371,11 +374,15 @@ export function calculateAttackPlayerDamage(): string {
 	);
 	if (restIndex !== -1) {
 		gameState.monsterStatusEffects.splice(restIndex, 1);
+		playSoundEffect('miss');
 		return 'Monster rests and misses its turn!';
 	}
 
 	const rollD10Result = rollD10();
-	if (rollD10Result === 0) return 'Monster missed!';
+	if (rollD10Result === 0) {
+		playSoundEffect('miss');
+		return 'Monster missed!';
+	}
 	const critMultiplier = rollD10Result === 10 ? MONSTER_CRIT_MULTIPLIER : 1;
 	const enrageMultiplier = 1 + gameState.monsterEnrageStacks * ENRAGE_PER_STACK;
 	const smashMultiplier = consumeSmashMultiplier(monster) * critMultiplier * enrageMultiplier;
@@ -386,15 +393,20 @@ export function calculateAttackPlayerDamage(): string {
 			Math.max(
 				0,
 				Math.round(
-					calculateAttackDamage(monster.attack, boostedStats.defense, rollD10Result) * smashMultiplier
+					calculateAttackDamage(monster.attack, boostedStats.defense, rollD10Result) *
+						smashMultiplier
 				)
 			),
 			boostedStats.defense
 		);
 		const shieldedDamage = absorbPhysicalShield(damage);
-		if (shieldedDamage <= 0) return 'Blocked by your physical shield!';
+		if (shieldedDamage <= 0) {
+			playSoundEffect('blocked');
+			return 'Blocked by your physical shield!';
+		}
 
 		damagePlayer(shieldedDamage);
+		playSoundEffect('monsterAttack');
 		return critMultiplier > 1
 			? `Critical hit! Monster hits you for ${damage} damage!`
 			: `Monster hits you for ${damage} damage!`;
@@ -402,6 +414,7 @@ export function calculateAttackPlayerDamage(): string {
 
 	const magicDodgeChance = Math.max(0, (boostedStats.magicDefense - 1) * 0.02);
 	if (Math.random() < magicDodgeChance) {
+		playSoundEffect('blocked');
 		return 'You dodge the magical attack!';
 	}
 
@@ -413,15 +426,20 @@ export function calculateAttackPlayerDamage(): string {
 			Math.max(
 				0,
 				Math.round(
-					calculateAttackDamage(monster.attack, boostedStats.defense, rollD10Result) * smashMultiplier
+					calculateAttackDamage(monster.attack, boostedStats.defense, rollD10Result) *
+						smashMultiplier
 				)
 			),
 			boostedStats.defense
 		);
 		const shieldedStrikeDamage = absorbPhysicalShield(strikeDamage);
-		if (shieldedStrikeDamage <= 0) return 'Double-Strike was blocked by your physical shield!';
+		if (shieldedStrikeDamage <= 0) {
+			playSoundEffect('blocked');
+			return 'Double-Strike was blocked by your physical shield!';
+		}
 
 		const revived = damagePlayer(shieldedStrikeDamage);
+		playSoundEffect('monsterAttack');
 		if (revived) {
 			return 'Monster double-strikes, but a potion is used automatically to save you!';
 		}
@@ -520,7 +538,12 @@ export function calculateAttackPlayerDamage(): string {
 
 	const totalDamage = Math.max(0, Math.round((magicDamage + bonusDamage) * smashMultiplier));
 	const healthBeforeDamage = player.health;
-	if (totalDamage > 0) damagePlayer(totalDamage);
+	if (totalDamage > 0) {
+		damagePlayer(totalDamage);
+		playSoundEffect('monsterAttack');
+	} else {
+		playSoundEffect('blocked');
+	}
 
 	if (absorb) {
 		const actualMagicDamage = Math.min(
@@ -623,7 +646,9 @@ function finishPlayerAction(
 	monsterDefeated = false,
 	scheduleMonsterResponse = true
 ) {
-	const messages = [message, ...tickPlayerDamageEffects()].filter(Boolean);
+	const damageEffectMessages = tickPlayerDamageEffects();
+	if (damageEffectMessages.length > 0) playSoundEffect('statusTick');
+	const messages = [message, ...damageEffectMessages].filter(Boolean);
 	if (monsterDefeated && gameState.player.health > 0 && gameState.player.healthRegen > 0) {
 		const regeneration = Math.max(
 			1,
@@ -636,7 +661,10 @@ function finishPlayerAction(
 	}
 	if (monsterDefeated && gameState.tierUpgradePending) {
 		const healed = Math.round(gameState.player.maxHealth * TIER_HEAL_RATIO);
-		gameState.player.health = Math.min(gameState.player.maxHealth, gameState.player.health + healed);
+		gameState.player.health = Math.min(
+			gameState.player.maxHealth,
+			gameState.player.health + healed
+		);
 		gameState.player.statusEffects = [];
 		messages.push(
 			TIER_HEAL_RATIO >= 1
@@ -684,6 +712,7 @@ function calculateAttackMonsterDamageInternal(scheduleMonsterResponse = true) {
 	);
 	if (stunIndex !== -1) {
 		const [effect] = player.statusEffects.splice(stunIndex, 1);
+		playSoundEffect('blocked');
 		finishPlayerAction(
 			monster,
 			effect.type === 'freeze'
@@ -699,12 +728,19 @@ function calculateAttackMonsterDamageInternal(scheduleMonsterResponse = true) {
 	const rollD10Result = rollD10();
 
 	if (rollD10Result === 0) {
+		playSoundEffect('miss');
 		finishPlayerAction(monster, 'Miss!', false, scheduleMonsterResponse);
 		return;
 	}
 	for (let index = 0; index < speedCount; index++) {
 		if (Math.random() < 0.5) {
-			finishPlayerAction(monster, 'Speed causes your attack to miss!', false, scheduleMonsterResponse);
+			playSoundEffect('miss');
+			finishPlayerAction(
+				monster,
+				'Speed causes your attack to miss!',
+				false,
+				scheduleMonsterResponse
+			);
 			return;
 		}
 	}
@@ -715,14 +751,14 @@ function calculateAttackMonsterDamageInternal(scheduleMonsterResponse = true) {
 		calculateAttackDamage(boostedStats.attack, monster.defense, rollD10Result)
 	);
 	const magicDamage = rollPlayerMagicHit() ? boostedStats.magicPower : 0;
-	const damage = Math.round(
-		(physicalDamage + magicDamage) * Math.pow(0.5, halfCount)
-	);
+	const damage = Math.round((physicalDamage + magicDamage) * Math.pow(0.5, halfCount));
 	if (damage <= 0) {
+		playSoundEffect('blocked');
 		finishPlayerAction(monster, 'Blocked!', false, scheduleMonsterResponse);
 		return;
 	}
 
+	playSoundEffect('playerAttack');
 	const monsterDefeated = attackMonster(damage);
 	const baseHitMessage =
 		magicDamage > 0
@@ -796,4 +832,5 @@ export function useHealthPotion() {
 
 	player.health = Math.min(player.maxHealth, player.health + POTION_HEAL_AMOUNT);
 	inventory.healthPotions -= 1;
+	playSoundEffect('potion');
 }

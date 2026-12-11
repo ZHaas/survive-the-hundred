@@ -8,7 +8,7 @@
 		initializeMonsterOrder
 	} from '$lib/Stores/gameStats.svelte.js';
 	import { getElementStyle } from '$lib/share.js';
-	import StatsLayout from './StatsLayout.svelte';
+	import HealthMeter from './HealthMeter.svelte';
 
 	const today = new Date();
 	const monsterOrder = MonsterGenerator(today);
@@ -23,40 +23,30 @@
 </script>
 
 <div
-	class="metal-mania flex min-h-[600px] w-[400px] flex-col items-center justify-start rounded-lg border-2 border-orange-200 p-6"
+	class="metal-mania flex h-full min-h-0 w-full max-w-[400px] min-w-0 flex-col items-center justify-start rounded-lg border-2 border-orange-200 p-2 sm:min-h-[600px] sm:p-6 xl:min-h-[640px] xl:max-w-[520px] xl:p-8"
+	style:border-color={elementStyle.color}
 >
 	{#if show}
 		<div in:fly={{ y: -60, duration: 400, delay: 20 }} class="flex w-full flex-col items-center">
 			{#if gameState.monster}
-				<span
-					class="mb-2 flex h-14 w-full items-center justify-center text-center text-4xl text-orange-200"
+				<h2
+					class="mb-1 flex min-h-8 w-full items-center justify-center text-center text-sm leading-tight text-orange-200 sm:mb-2 sm:h-14 sm:text-2xl xl:text-3xl"
 				>
 					{gameState.monster.name}
-				</span>
-				<div class="flex h-24 w-full items-center justify-center">
-					<StatsLayout isMonster={true} />
-				</div>
+				</h2>
+				<HealthMeter
+					current={gameState.monster.health}
+					maximum={gameState.monsterMaxHealth ?? gameState.monster.health}
+					color={elementStyle.color}
+				/>
 				<div
-					class="order-2 mt-4 flex h-20 w-full max-w-[352px] shrink-0 items-center justify-center overflow-y-auto border-y border-orange-200/50 bg-slate-950/40 px-3 py-2 text-center"
-					role="status"
-					aria-live="polite"
-				>
-					{#if gameState.lastMonsterMove}
-						<div>
-							<span class="text-xs font-bold text-orange-200 uppercase">Last move</span>
-							<p class="mt-1 text-sm leading-snug text-orange-50">{gameState.lastMonsterMove}</p>
-						</div>
-					{/if}
-				</div>
-				<div
-					class="monster-frame relative order-1 mt-4 flex h-80 w-full max-w-[352px] items-center justify-center overflow-hidden rounded-lg"
+					class="monster-frame relative mt-2 aspect-[2/3] w-full max-w-[352px] items-center justify-center overflow-hidden rounded-lg sm:mt-4 sm:aspect-auto sm:h-72 xl:h-80 xl:max-w-[440px]"
 					class:elite-frame={gameState.monster.elite}
 					class:enraged={gameState.monsterEnrageStacks > 0}
-					style:--element-color={elementStyle.color}
 					style:--enrage-stacks={gameState.monsterEnrageStacks}
 				>
 					<span
-						class="absolute top-2 left-2 z-3 rounded border border-orange-100/40 bg-slate-950/70 px-2 py-0.5 text-sm text-orange-50"
+						class="absolute top-1 left-1 z-3 rounded border border-orange-100/40 bg-slate-950/70 px-1 py-0.5 text-[9px] text-orange-50 sm:top-2 sm:left-2 sm:px-2 sm:text-sm"
 						title="{elementStyle.label} element"
 					>
 						{elementStyle.emoji}
@@ -64,12 +54,12 @@
 					</span>
 					{#if gameState.monster.elite}
 						<span
-							class="absolute top-2 right-2 z-3 rounded border border-red-300 bg-red-950/80 px-2 py-0.5 text-sm font-bold tracking-wide text-red-200 uppercase"
+							class="absolute top-1 right-1 z-3 rounded border border-red-300 bg-red-950/80 px-1 py-0.5 text-[9px] font-bold tracking-wide text-red-200 uppercase sm:top-2 sm:right-2 sm:px-2 sm:text-sm"
 						>
 							Elite
 						</span>
 						<span
-							class="absolute bottom-2 left-1/2 z-3 -translate-x-1/2 rounded border border-red-300/60 bg-slate-950/80 px-2 py-0.5 text-sm whitespace-nowrap text-red-200"
+							class="absolute bottom-1 left-1/2 z-3 max-w-[calc(100%-0.5rem)] -translate-x-1/2 rounded border border-red-300/60 bg-slate-950/80 px-1 py-0.5 text-[9px] text-red-200 sm:bottom-2 sm:max-w-none sm:px-2 sm:text-sm sm:whitespace-nowrap"
 							role="status"
 						>
 							{gameState.monsterEnrageStacks > 0
@@ -80,7 +70,7 @@
 					<img
 						src={gameState.monster.imageUrl}
 						alt={gameState.monster.name}
-						class="block max-h-full max-w-full object-contain"
+						class="block h-full w-full object-contain"
 					/>
 					{#if gameState.combatMessages.monster.text}
 						{#key gameState.combatMessages.monster.id}
@@ -95,6 +85,13 @@
 						{/key}
 					{/if}
 				</div>
+				<p
+					class="mt-2 h-10 w-full overflow-hidden text-center text-[10px] leading-tight text-orange-100 sm:h-12 sm:text-sm"
+					role="status"
+					aria-live="polite"
+				>
+					{gameState.lastMonsterMove || ' '}
+				</p>
 			{:else}
 				<span class="text-2xl text-orange-200">No monster found</span>
 			{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { buildShareLinks, shareRun, type ShareLink } from '$lib/share.js';
+	import Button from './Button.svelte';
 
 	let { text, url, label }: { text: string; url: string; label: string } = $props();
 
@@ -27,13 +28,9 @@
 	}
 </script>
 
-<button
-	type="button"
-	class="mt-6 w-full rounded-lg border-2 border-orange-200 bg-orange-200 px-5 py-3 text-xl font-bold text-cyan-950 transition hover:bg-orange-100"
-	onclick={handleShare}
->
+<Button type="button" class="mt-6 w-full text-xl" onclick={handleShare}>
 	{label}
-</button>
+</Button>
 <div class="mt-3 flex flex-wrap justify-center gap-2">
 	{#each links as link (link.name)}
 		<a
