@@ -33,19 +33,32 @@
 				<h2 class="text-2xl text-orange-200">About this policy</h2>
 				<p class="mt-2">
 					This policy describes how Survive The Hundred (the “site”) handles information when you
-					visit and play the browser game. The game does not require an account.
+					visit and play the browser game. You can play without an account. If optional account
+					sign-in is available and you choose to use it, information associated with that account
+					may be used to provide saved game stats.
 				</p>
 			</section>
 
 			<section>
 				<h2 class="text-2xl text-orange-200">Information handled by the game</h2>
 				<p class="mt-2">
-					Gameplay happens in your browser. The game does not send your run, hero name, or game
-					choices to a game account or save them on a game server. The game stores your Fast Mode
-					preference in your browser’s local storage under the key <code
+					When you play without signing in, gameplay happens in your browser and your run, hero
+					name, and game choices are not saved to a game account or game server. The game stores
+					your Fast Mode preference in your browser’s local storage under the key <code
 						class="rounded bg-black/20 px-1.5 py-0.5 text-sm">fastMode</code
 					>. You can remove it by clearing this site’s browser storage. Other game state is
 					temporary and is lost when the page is refreshed or closed.
+				</p>
+				<p class="mt-3">
+					If you choose an available sign-in option, we may receive an account identifier and
+					profile information made available by that provider, depending on the permissions
+					requested and granted. We may associate your account with saved game information such as
+					wins and streaks to provide account features. You can request deletion of account data
+					using the instructions in
+					<a
+						class="underline decoration-orange-200/50 underline-offset-4 hover:text-white"
+						href="/data-deletion">Data Deletion</a
+					>.
 				</p>
 			</section>
 
@@ -113,11 +126,21 @@
 			</section>
 
 			<section>
-				<h2 class="text-2xl text-orange-200">Changes and contact</h2>
+				<h2 class="text-2xl text-orange-200">Data deletion, changes, and contact</h2>
 				<p class="mt-2">
+					To request deletion of account information or associated game data, follow the
+					<a
+						class="underline decoration-orange-200/50 underline-offset-4 hover:text-white"
+						href="/data-deletion">data deletion instructions</a
+					>. For privacy questions or other inquiries, email
+					<a
+						class="underline decoration-orange-200/50 underline-offset-4 hover:text-white"
+						href="mailto:survivethehundreddaily@gmail.com">survivethehundreddaily@gmail.com</a
+					>.
+				</p>
+				<p class="mt-3">
 					This policy may be updated when the site or its services change. The effective date above
-					indicates when it was last revised. No dedicated privacy contact address is currently
-					published on this site.
+					indicates when it was last revised.
 				</p>
 			</section>
 		</div>
