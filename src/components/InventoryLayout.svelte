@@ -12,15 +12,17 @@
 	});
 </script>
 
-<div class="metal-mania flex items-center justify-center rounded-lg border-2 border-orange-200 p-4">
+<div
+	class="metal-mania flex w-full min-w-0 flex-wrap items-center justify-center gap-x-4 gap-y-3 rounded-lg border-2 border-orange-200 p-3 sm:p-4"
+>
 	{#if show}
-		<span in:fly={{ y: -60, duration: 400, delay: 20 }} class="flex items-center">
-			<Gem size={36} class="text-orange-200" />
-			<span class="ml-3 text-4xl text-orange-200">= {gameState.inventory.gold}</span>
+		<span in:fly={{ y: -60, duration: 400, delay: 20 }} class="flex items-center gap-2">
+			<Gem size={28} class="shrink-0 text-orange-200 sm:size-9" />
+			<span class="text-2xl text-orange-200 sm:text-4xl">= {gameState.inventory.gold}</span>
 		</span>
-		<span in:fly={{ y: -60, duration: 400, delay: 120 }} class="ml-6 flex items-center">
-			<FlaskCanonical size={36} class="text-orange-200" />
-			<span class="ml-3 text-4xl text-orange-200">
+		<span in:fly={{ y: -60, duration: 400, delay: 120 }} class="flex items-center gap-2">
+			<FlaskCanonical size={28} class="shrink-0 text-orange-200 sm:size-9" />
+			<span class="text-2xl text-orange-200 sm:text-4xl">
 				= {gameState.inventory.healthPotions}/{gameState.inventory.maxPotions}
 			</span>
 		</span>
