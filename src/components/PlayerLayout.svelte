@@ -120,11 +120,14 @@
 				<div
 					class="relative mt-2 aspect-[2/3] w-full max-w-[352px] items-center justify-center overflow-hidden rounded-lg sm:mt-4 sm:aspect-auto sm:h-72 xl:h-80 xl:max-w-[440px]"
 				>
-					<img
-						src={characterImage}
-						alt="Selected hero"
-						class="block h-full w-full object-contain"
-					/>
+					{#key gameState.damageEvents.player}
+						<img
+							src={characterImage}
+							alt="Selected hero"
+							class="block h-full w-full object-contain"
+							class:damage-shake={gameState.damageEvents.player > 0}
+						/>
+					{/key}
 					{#if gameState.combatMessages.player.text}
 						{#key gameState.combatMessages.player.id}
 							<span

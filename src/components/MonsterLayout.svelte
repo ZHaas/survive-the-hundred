@@ -67,11 +67,14 @@
 								: 'Enrages when wounded'}
 						</span>
 					{/if}
-					<img
-						src={gameState.monster.imageUrl}
-						alt={gameState.monster.name}
-						class="block h-full w-full object-contain"
-					/>
+					{#key gameState.damageEvents.monster}
+						<img
+							src={gameState.monster.imageUrl}
+							alt={gameState.monster.name}
+							class="block h-full w-full object-contain"
+							class:damage-shake={gameState.damageEvents.monster > 0}
+						/>
+					{/key}
 					{#if gameState.combatMessages.monster.text}
 						{#key gameState.combatMessages.monster.id}
 							<span

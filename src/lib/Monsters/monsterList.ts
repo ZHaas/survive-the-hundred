@@ -1248,7 +1248,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 52,
 				defense: 12,
 				ability: 'Blast',
-				health: 70,
+				health: 90,
 				imageUrl: '/MonsterImages/200-BossRBUnicorn.jpg',
 				magic: 115,
 				rewardGold: 0
@@ -1259,7 +1259,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 41,
 				defense: 20,
 				ability: 'Speed',
-				health: 60,
+				health: 80,
 				imageUrl: '/MonsterImages/201-BossBWUnicorn.jpg',
 				magic: 68,
 				rewardGold: 0
@@ -1292,7 +1292,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 55,
 				defense: 15,
 				ability: 'Blast',
-				health: 60,
+				health: 80,
 				imageUrl: '/MonsterImages/204-BossRBCerberus.jpg',
 				magic: 55,
 				rewardGold: 0
@@ -1303,7 +1303,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 55,
 				defense: 20,
 				ability: 'Rest',
-				health: 45,
+				health: 65,
 				imageUrl: '/MonsterImages/205-BossBWCerberus.jpg',
 				magic: 110,
 				rewardGold: 0
@@ -1311,10 +1311,10 @@ export const monsterTiers: MonsterTier[] = [
 			{
 				name: 'Black and White Gorilla',
 				element: 'None',
-				attack: 54,
+				attack: 60,
 				defense: 20,
 				ability: 'Smash',
-				health: 45,
+				health: 65,
 				imageUrl: '/MonsterImages/206-BossBWGorilla.jpg',
 				magic: 27,
 				rewardGold: 0
@@ -1322,10 +1322,10 @@ export const monsterTiers: MonsterTier[] = [
 			{
 				name: 'Rainbow Gorilla',
 				element: 'Rainbow',
-				attack: 54,
+				attack: 60,
 				defense: 15,
 				ability: 'Blast',
-				health: 60,
+				health: 80,
 				imageUrl: '/MonsterImages/207-BossRBGorilla.jpg',
 				magic: 90,
 				rewardGold: 0
@@ -1336,7 +1336,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 53,
 				defense: 15,
 				ability: 'Blast',
-				health: 60,
+				health: 80,
 				imageUrl: '/MonsterImages/208-BossRBRex.jpg',
 				magic: 75,
 				rewardGold: 0
@@ -1347,7 +1347,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 53,
 				defense: 20,
 				ability: 'Slice',
-				health: 45,
+				health: 65,
 				imageUrl: '/MonsterImages/209-BossBWRex.jpg',
 				magic: 75,
 				rewardGold: 0
@@ -1358,7 +1358,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 40,
 				defense: 15,
 				ability: 'Devour',
-				health: 95,
+				health: 105,
 				imageUrl: '/MonsterImages/300-BossWorldEater.jpg',
 				magic: 100,
 				rewardGold: 0
@@ -1367,9 +1367,9 @@ export const monsterTiers: MonsterTier[] = [
 				name: 'Eater Of Worlds',
 				element: 'None',
 				attack: 40,
-				defense: 25,
+				defense: 20,
 				ability: 'Devour',
-				health: 66,
+				health: 110,
 				imageUrl: '/MonsterImages/301-BossEaterOfWorlds.jpg',
 				magic: 80,
 				rewardGold: 0

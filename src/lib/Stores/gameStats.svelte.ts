@@ -7,7 +7,9 @@ const MAGIC_SHIELD_AMOUNT = 100;
 const STATUS_SHIELD_CHARGES = 3;
 const POTION_HEAL_AMOUNT = 100;
 const STAT_PRICE_ESCALATION = 0.5;
-const TIER_HEAL_RATIO = 1;
+const DEFENSE_THRESHOLD = 7;
+const DEFENSE_REDUCTION_PER_STEP = 0.05;
+const PHYSICAL_HALF_DAMAGE_CHANCE_PER_DEFENSE = 0.02;
 const MONSTER_CRIT_MULTIPLIER = 2;
 // Chance the monster strikes first when an encounter begins.
 const AMBUSH_CHANCE = 0.4;
@@ -29,6 +31,7 @@ export type UpgradeablePlayerStat =
 	| 'healthRegen';
 export type TierUpgrade = 'health' | 'gold' | 'potions' | 'magic';
 export type FinalBlessing = 'physicalShield' | 'magicShield' | 'statusShield' | 'revivePotion';
+type DamageSource = 'physical' | 'magic' | 'status' | 'other';
 
 type MonsterStatusEffect =
 	| { type: 'smashNextAttack'; monsterName: string }
@@ -62,6 +65,8 @@ export const gameState = $state({
 		player: { text: '', id: 0 },
 		monster: { text: '', id: 0 }
 	},
+	damageEvents: { player: 0, monster: 0 },
+	damageTaken: { physical: 0, magic: 0, status: 0, other: 0 },
 	turnInProgress: false,
 	inventory: {
 		gold: 100,
@@ -96,7 +101,11 @@ export function rollD5() {
 	return Math.floor(Math.random() * 5) + 1;
 }
 
-export function damagePlayer(amount: number): boolean {
+export function damagePlayer(amount: number, source: DamageSource = 'other'): boolean {
+	if (amount > 0 && gameState.player.health > 0) {
+		gameState.damageEvents.player += 1;
+		gameState.damageTaken[source] += Math.min(amount, gameState.player.health);
+	}
 	const remainingHealth = gameState.player.health - amount;
 	if (
 		remainingHealth <= 0 &&
@@ -152,6 +161,7 @@ export function initializeMonsterOrder(order: Monster[]) {
 		healthRegen: 0
 	};
 	gameState.monsterStatusEffects = [];
+	gameState.damageTaken = { physical: 0, magic: 0, status: 0, other: 0 };
 	gameState.lastMonsterMove = '';
 	gameState.lastPlayerMove = '';
 	gameState.lastGoldReward = 0;
@@ -309,9 +319,29 @@ function calculateAttackDamage(attack: number, defense: number, roll: number) {
 	return Math.round(attack * (1 + roll / 20) - defense);
 }
 
+export function getDefenseProgress(defenseStat: number) {
+	const steps = Math.max(0, Math.floor(defenseStat / DEFENSE_THRESHOLD));
+	const reductionPercent = Math.min(100, Math.round(steps * DEFENSE_REDUCTION_PER_STEP * 100));
+	const nextThreshold = reductionPercent >= 100 ? null : (steps + 1) * DEFENSE_THRESHOLD;
+	return {
+		reductionPercent,
+		nextThreshold,
+		thresholdSize: DEFENSE_THRESHOLD,
+		pointsIntoThreshold: defenseStat % DEFENSE_THRESHOLD
+	};
+}
+
+export function getMagicDodgeChance(magicDefense: number) {
+	return Math.max(0, (magicDefense - 1) * 0.02);
+}
+
+export function getPhysicalHalfDamageChance(defense: number) {
+	return Math.min(1, Math.max(0, defense * PHYSICAL_HALF_DAMAGE_CHANCE_PER_DEFENSE));
+}
+
 function applyDefenseThreshold(damage: number, defenseStat: number) {
-	const reductionSteps = Math.floor(defenseStat / 7);
-	return Math.max(0, Math.round(damage * (1 - reductionSteps * 0.1)));
+	const reductionSteps = Math.floor(defenseStat / DEFENSE_THRESHOLD);
+	return Math.max(0, Math.round(damage * (1 - reductionSteps * DEFENSE_REDUCTION_PER_STEP)));
 }
 
 function getBoostedPlayerStats() {
@@ -329,6 +359,14 @@ function absorbPhysicalShield(damage: number) {
 	const absorbed = Math.min(gameState.physicalShieldRemaining, damage);
 	gameState.physicalShieldRemaining -= absorbed;
 	return damage - absorbed;
+}
+
+function mitigatePhysicalHit(damage: number, defense: number) {
+	const halved = damage > 0 && Math.random() < getPhysicalHalfDamageChance(defense);
+	return {
+		damage: absorbPhysicalShield(halved ? Math.round(damage / 2) : damage),
+		halved
+	};
 }
 
 function absorbMagicShield(damage: number) {
@@ -399,20 +437,21 @@ export function calculateAttackPlayerDamage(): string {
 			),
 			boostedStats.defense
 		);
-		const shieldedDamage = absorbPhysicalShield(damage);
-		if (shieldedDamage <= 0) {
+		const hit = mitigatePhysicalHit(damage, boostedStats.defense);
+		if (hit.damage <= 0) {
 			playSoundEffect('blocked');
-			return 'Blocked by your physical shield!';
+			return 'Physical attack blocked!';
 		}
 
-		damagePlayer(shieldedDamage);
+		damagePlayer(hit.damage, 'physical');
 		playSoundEffect('monsterAttack');
-		return critMultiplier > 1
-			? `Critical hit! Monster hits you for ${damage} damage!`
-			: `Monster hits you for ${damage} damage!`;
+		const message = critMultiplier > 1
+			? `Critical hit! Monster hits you for ${hit.damage} damage!`
+			: `Monster hits you for ${hit.damage} damage!`;
+		return hit.halved ? `${message} Physical damage halved!` : message;
 	}
 
-	const magicDodgeChance = Math.max(0, (boostedStats.magicDefense - 1) * 0.02);
+	const magicDodgeChance = getMagicDodgeChance(boostedStats.magicDefense);
 	if (Math.random() < magicDodgeChance) {
 		playSoundEffect('blocked');
 		return 'You dodge the magical attack!';
@@ -432,25 +471,24 @@ export function calculateAttackPlayerDamage(): string {
 			),
 			boostedStats.defense
 		);
-		const shieldedStrikeDamage = absorbPhysicalShield(strikeDamage);
-		if (shieldedStrikeDamage <= 0) {
-			playSoundEffect('blocked');
-			return 'Double-Strike was blocked by your physical shield!';
-		}
-
-		const revived = damagePlayer(shieldedStrikeDamage);
-		playSoundEffect('monsterAttack');
+		const firstHit = mitigatePhysicalHit(strikeDamage, boostedStats.defense);
+		const revived = firstHit.damage > 0 && damagePlayer(firstHit.damage, 'physical');
 		if (revived) {
+			playSoundEffect('monsterAttack');
 			return 'Monster double-strikes, but a potion is used automatically to save you!';
 		}
 		if (gameState.player.health <= 0) {
+			playSoundEffect('monsterAttack');
 			return 'Monster double-strikes for lethal damage!';
 		}
 		if (abilityBlocked) {
-			return `Your ability shield stops the second strike. Monster hits you for ${strikeDamage} damage!`;
+			playSoundEffect(firstHit.damage > 0 ? 'monsterAttack' : 'blocked');
+			return `Your ability shield stops the second strike. Monster hits you for ${firstHit.damage} damage!${firstHit.halved ? ' Physical damage halved!' : ''}`;
 		}
-		damagePlayer(shieldedStrikeDamage);
-		return `Monster double-strikes for ${strikeDamage} damage twice!`;
+		const secondHit = mitigatePhysicalHit(strikeDamage, boostedStats.defense);
+		if (secondHit.damage > 0) damagePlayer(secondHit.damage, 'physical');
+		playSoundEffect(firstHit.damage > 0 || secondHit.damage > 0 ? 'monsterAttack' : 'blocked');
+		return `Monster double-strikes for ${firstHit.damage} and ${secondHit.damage} damage!${firstHit.halved || secondHit.halved ? ' Physical damage halved!' : ''}`;
 	}
 
 	const magicDamage = absorbMagicShield(
@@ -539,7 +577,7 @@ export function calculateAttackPlayerDamage(): string {
 	const totalDamage = Math.max(0, Math.round((magicDamage + bonusDamage) * smashMultiplier));
 	const healthBeforeDamage = player.health;
 	if (totalDamage > 0) {
-		damagePlayer(totalDamage);
+		damagePlayer(totalDamage, 'magic');
 		playSoundEffect('monsterAttack');
 	} else {
 		playSoundEffect('blocked');
@@ -556,7 +594,7 @@ export function calculateAttackPlayerDamage(): string {
 		abilityMessage = `Monster absorbs ${healing} health.`;
 	}
 	if (devour) {
-		damagePlayer(Math.ceil(player.health / 2));
+		damagePlayer(Math.ceil(player.health / 2), 'magic');
 		abilityMessage = 'Devour halves your remaining health.';
 	}
 	if (abilityBlocked) abilityMessage = `Your ability shield blocks ${monster.ability}.`;
@@ -572,6 +610,7 @@ export function attackMonster(amount: number): boolean {
 	const monster = gameState.monster;
 	if (!monster) return false;
 
+	if (amount > 0 && monster.health > 0) gameState.damageEvents.monster += 1;
 	monster.health = Math.max(0, monster.health - amount);
 	if (monster.health === 0) {
 		showCombatMessage('monster', 'Monster defeated!');
@@ -628,7 +667,7 @@ function tickPlayerDamageEffects(): string[] {
 	const remaining: PlayerStatusEffect[] = [];
 	for (const effect of gameState.player.statusEffects) {
 		if (effect.type === 'burn' || effect.type === 'poison' || effect.type === 'slice') {
-			damagePlayer(effect.damage);
+			damagePlayer(effect.damage, 'status');
 			effect.turnsRemaining -= 1;
 			messages.push(`${effect.type} deals ${effect.damage} damage.`);
 			if (effect.turnsRemaining > 0) remaining.push(effect);
@@ -660,17 +699,8 @@ function finishPlayerAction(
 		);
 	}
 	if (monsterDefeated && gameState.tierUpgradePending) {
-		const healed = Math.round(gameState.player.maxHealth * TIER_HEAL_RATIO);
-		gameState.player.health = Math.min(
-			gameState.player.maxHealth,
-			gameState.player.health + healed
-		);
 		gameState.player.statusEffects = [];
-		messages.push(
-			TIER_HEAL_RATIO >= 1
-				? 'Tier reached! Your health is fully restored.'
-				: `Tier reached! You recover ${healed} health.`
-		);
+		messages.push('Tier reached! Your status effects are cleared.');
 	}
 	if (gameState.player.health === 0) messages.push('You have been defeated.');
 	if (messages.length > 0) {
