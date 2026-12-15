@@ -28,7 +28,8 @@
 		{
 			icon: Swords,
 			name: 'Attack',
-			description: 'Increases physical damage. Monster defense reduces it, sometimes to zero.'
+			description:
+				'Increases physical damage. Monster defense reduces it, sometimes to zero. Starting at 17 attack, every 2 additional attack ignores 1 monster defense.'
 		},
 		{
 			icon: ShieldPlus,
@@ -40,19 +41,19 @@
 			icon: Sparkles,
 			name: 'Magic',
 			description:
-				'Adds magic damage when a magic hit triggers. The base chance is 20%; Arcane Attunement raises it. Hint: Monsters do not have a Magic Defense!'
+				'Adds twice your magic power as damage when a magic hit triggers. The base chance is 20%; each magic power above 1 adds 1 percentage point, up to 100%. Arcane Attunement also raises the chance. Monsters do not have a Magic Defense!'
 		},
 		{
 			icon: MagicDefenseIcon,
 			name: 'Magic Defense',
 			description:
-				'Reduces incoming magic damage. Every 7 points reduces the remaining magic damage by another 5%; each point above 1 adds a 2% chance to dodge a magical attack and its ability.'
+				'Reduces incoming magic damage. Every 7 points reduces the remaining magic damage by another 5%; each point adds a 2% chance to dodge a magical attack and its ability, up to 100%.'
 		},
 		{
 			icon: HeartPulse,
 			name: 'Health Regeneration',
 			description:
-				'After defeating a monster, restore 1.5% of maximum health per regeneration point, rounded to the nearest health point. You must survive the fight to benefit.'
+				'After defeating a monster, restore 0.5% of maximum health per regeneration point, rounded to the nearest health point. You must survive the fight to benefit.'
 		},
 		{ icon: Gem, name: 'Gold', description: 'Earned by defeating monsters and spent in the shop.' },
 		{
@@ -168,7 +169,8 @@
 				</li>
 				<li>
 					Use <strong>Attack</strong> to strike. If the monster survives, it gets a turn. Attacks can
-					miss, and monsters can ambush you at the start of an encounter.
+					miss, and monsters can ambush you at the start of an encounter. Ambushes always land a physical
+					attack at 1.5 times the monster's attack, but defense can reduce or block the damage.
 				</li>
 				<li>
 					Watch both health bars and combat messages. Use a potion before your health reaches zero.
@@ -222,17 +224,17 @@
 			<p class="mt-3 text-orange-100/85">
 				The shop opens before your first fight and can be opened after a victory. Buy stat upgrades
 				or potions with gold, then continue to the next monster. Potions cost 50 gold and cannot be
-				bought above your capacity. Stat prices rise as you buy upgrades; every fifth purchase of
-				the same stat gives +2 instead of +1.
+				bought above your capacity. Stat prices rise as you buy upgrades; each purchase adds one
+				point to that stat.
 			</p>
-			<figure class="mt-4 max-w-xs">
+			<figure class="mt-4 w-full">
 				<img
-					src="/guide/shop.jpg"
+					src="/guide/startingShop.png"
 					alt="Shop showing gold, potions, stat upgrades, and the fight next monster button"
-					width="504"
-					height="602"
+					width="full"
+					height="auto"
 					loading="lazy"
-					class="w-full rounded border border-orange-200/20"
+					class="h-auto w-full rounded border border-orange-200/20"
 				/>
 				<figcaption class="mt-1 text-xs text-orange-100/60">The starting shop</figcaption>
 			</figure>
@@ -253,11 +255,13 @@
 				</div>
 				<div>
 					<dt class="inline font-bold text-orange-200">Potion Satchel:</dt>
-					<dd class="inline">Increase potion capacity by one and refill your potions.</dd>
+					<dd class="inline">Increase potion capacity by one.</dd>
 				</div>
 				<div>
 					<dt class="inline font-bold text-orange-200">Arcane Attunement:</dt>
-					<dd class="inline">Gain one magic power and 5 percentage points of magic hit chance.</dd>
+					<dd class="inline">
+						Gain one magic power and 5 additional percentage points of magic hit chance.
+					</dd>
 				</div>
 			</dl>
 		</section>
@@ -267,7 +271,8 @@
 			<p class="mt-2 text-orange-100/70">
 				Effects appear on the attack button. Damage-over-time effects trigger after an attack
 				action, even if it misses or is skipped. Using a potion does not consume an action. An
-				already-active effect does not stack or refresh.
+				already-active effect does not stack; timed effects refresh their duration and update their
+				damage.
 			</p>
 			<dl class="mt-3 divide-y divide-orange-200/15">
 				{#each effects as effect (effect.name)}
@@ -296,7 +301,7 @@
 			</p>
 			<p class="mt-3 text-orange-100/85">
 				<strong>Elite</strong> monsters have a highlighted frame and award 50% more gold. Each damaging
-				hit that doesn't defeat one adds 30% to its damage. After the 99th victory, choose a final blessing:
+				hit that doesn't defeat one adds 20% to its damage. After the 99th victory, choose a final blessing:
 				a 100-point physical or magic shield, a shield against three monster abilities, or an automatic
 				potion when you would die (requires a carried potion). Choosing a blessing also fully heals you
 				and clears status effects before the last fight.

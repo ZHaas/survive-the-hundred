@@ -13,7 +13,7 @@ const PHYSICAL_HALF_DAMAGE_CHANCE_PER_DEFENSE = 0.02;
 const MONSTER_CRIT_MULTIPLIER = 2;
 // Chance the monster strikes first when an encounter begins.
 const AMBUSH_CHANCE = 0.4;
-export const ENRAGE_PER_STACK = 0.3;
+export const ENRAGE_PER_STACK = 0.2;
 const ELITE_GOLD_MULTIPLIER = 1.5;
 
 export type PlayerStatusEffect =
@@ -211,8 +211,15 @@ export function advanceToNextMonster() {
 	gameState.combatMessages.player.text = '';
 	gameState.combatMessages.monster.text = '';
 	setCurrentMonster(gameState.monsterOrder[gameState.monsterIndex] ?? null);
-	if (gameState.monster && Math.random() < AMBUSH_CHANCE) {
-		const message = `Ambush! ${calculateAttackPlayerDamage()}`;
+	const ambushChance =
+		gameState.monsterIndex === gameState.monsterOrder.length - 1
+			? 0
+			: Math.min(
+					0.5,
+					AMBUSH_CHANCE + Math.max(0, Math.floor(gameState.monsterIndex / 10) - 2) * 0.05
+				);
+	if (gameState.monster && ambushChance > 0 && Math.random() < ambushChance) {
+		const message = `Ambush! ${calculateAmbushDamage(gameState.monster)}`;
 		gameState.lastMonsterMove = message;
 		showCombatMessage('monster', message);
 	}
@@ -267,7 +274,6 @@ export function chooseTierUpgrade(upgrade: TierUpgrade, statPoint: UpgradeablePl
 			break;
 		case 'potions':
 			gameState.inventory.maxPotions += 1;
-			gameState.inventory.healthPotions = gameState.inventory.maxPotions;
 			break;
 		case 'magic':
 			increaseMagicPowerAndHitChance();
@@ -310,7 +316,7 @@ export function buyStatUpgrade(stat: UpgradeablePlayerStat) {
 
 	gameState.inventory.gold -= price;
 	gameState.statUpgradePurchases[stat] += 1;
-	gameState.player[stat] += gameState.statUpgradePurchases[stat] % 5 === 0 ? 2 : 1;
+	gameState.player[stat] += 1;
 	playSoundEffect('purchase');
 	return true;
 }
@@ -332,7 +338,7 @@ export function getDefenseProgress(defenseStat: number) {
 }
 
 export function getMagicDodgeChance(magicDefense: number) {
-	return Math.max(0, (magicDefense - 1) * 0.02);
+	return Math.min(1, Math.max(0, magicDefense * 0.02));
 }
 
 export function getPhysicalHalfDamageChance(defense: number) {
@@ -369,6 +375,24 @@ function mitigatePhysicalHit(damage: number, defense: number) {
 	};
 }
 
+function calculateAmbushDamage(monster: Monster) {
+	const defense = getBoostedPlayerStats().defense;
+	const damage = applyDefenseThreshold(
+		Math.max(0, Math.round(monster.attack * 1.5 - defense)),
+		defense
+	);
+	const hit = mitigatePhysicalHit(damage, defense);
+	if (hit.damage <= 0) {
+		playSoundEffect('blocked');
+		return 'Physical attack blocked!';
+	}
+
+	damagePlayer(hit.damage, 'physical');
+	playSoundEffect('monsterAttack');
+	const message = `Monster hits you for ${hit.damage} damage!`;
+	return hit.halved ? `${message} Physical damage halved!` : message;
+}
+
 function absorbMagicShield(damage: number) {
 	if (gameState.magicShieldRemaining <= 0) return damage;
 	const absorbed = Math.min(gameState.magicShieldRemaining, damage);
@@ -376,13 +400,27 @@ function absorbMagicShield(damage: number) {
 	return damage - absorbed;
 }
 
+export function getPlayerMagicHitChance() {
+	return Math.min(
+		1,
+		0.2 + gameState.player.magicHitBonus + Math.max(0, gameState.player.magicPower - 1) * 0.01
+	);
+}
+
 function rollPlayerMagicHit() {
 	if (rollD5() === 5) return true;
-	return Math.random() < gameState.player.magicHitBonus / 0.8;
+	return Math.random() < (getPlayerMagicHitChance() - 0.2) / 0.8;
 }
 
 function applyPlayerStatusEffect(effect: PlayerStatusEffect): boolean {
-	if (gameState.player.statusEffects.some((activeEffect) => activeEffect.type === effect.type)) {
+	const activeEffect = gameState.player.statusEffects.find((active) => active.type === effect.type);
+	if (activeEffect) {
+		if ('turnsRemaining' in activeEffect && 'turnsRemaining' in effect) {
+			activeEffect.turnsRemaining = effect.turnsRemaining;
+		}
+		if ('damage' in activeEffect && 'damage' in effect) {
+			activeEffect.damage = effect.damage;
+		}
 		return false;
 	}
 
@@ -445,9 +483,10 @@ export function calculateAttackPlayerDamage(): string {
 
 		damagePlayer(hit.damage, 'physical');
 		playSoundEffect('monsterAttack');
-		const message = critMultiplier > 1
-			? `Critical hit! Monster hits you for ${hit.damage} damage!`
-			: `Monster hits you for ${hit.damage} damage!`;
+		const message =
+			critMultiplier > 1
+				? `Critical hit! Monster hits you for ${hit.damage} damage!`
+				: `Monster hits you for ${hit.damage} damage!`;
 		return hit.halved ? `${message} Physical damage halved!` : message;
 	}
 
@@ -510,12 +549,12 @@ export function calculateAttackPlayerDamage(): string {
 				turnsRemaining: 3
 			})
 				? 'Burn applied for 3 turns.'
-				: 'Burn is already active; its damage and duration are unchanged.';
+				: 'Burn duration and damage refreshed.';
 			break;
 		case 'Stun':
 			abilityMessage = applyPlayerStatusEffect({ type: 'stun', turnsRemaining: 1 })
 				? 'Stun will skip your next attack.'
-				: 'Stun is already active; its duration is unchanged.';
+				: 'Stun duration refreshed.';
 			break;
 		case 'Shock':
 			bonusDamage = Math.max(0, calculateAttackDamage(monster.attack, 0, rollD10Result));
@@ -528,14 +567,14 @@ export function calculateAttackPlayerDamage(): string {
 				turnsRemaining: 3
 			})
 				? 'Poison applied for 3 turns.'
-				: 'Poison is already active; its damage and duration are unchanged.';
+				: 'Poison duration and damage refreshed.';
 			break;
 		case 'Freeze': {
 			const freezeApplied = applyPlayerStatusEffect({ type: 'freeze', turnsRemaining: 1 });
 			bonusDamage = Math.round(monster.defense / 2);
 			abilityMessage = freezeApplied
 				? `Freeze adds ${bonusDamage} direct damage and skips your next attack.`
-				: `Freeze adds ${bonusDamage} direct damage; the existing freeze is unchanged.`;
+				: `Freeze adds ${bonusDamage} direct damage; freeze duration refreshed.`;
 			break;
 		}
 		case 'Blast':
@@ -567,7 +606,7 @@ export function calculateAttackPlayerDamage(): string {
 				turnsRemaining: 5
 			})
 				? 'Slice applied for 5 turns.'
-				: 'Slice is already active; its damage and duration are unchanged.';
+				: 'Slice duration and damage refreshed.';
 			break;
 		case 'Devour':
 			devour = true;
@@ -691,7 +730,7 @@ function finishPlayerAction(
 	if (monsterDefeated && gameState.player.health > 0 && gameState.player.healthRegen > 0) {
 		const regeneration = Math.max(
 			1,
-			Math.round((gameState.player.maxHealth * gameState.player.healthRegen * 1.5) / 100)
+			Math.round((gameState.player.maxHealth * gameState.player.healthRegen * 0.5) / 100)
 		);
 		gameState.player.health = Math.min(
 			gameState.player.maxHealth,
@@ -776,11 +815,16 @@ function calculateAttackMonsterDamageInternal(scheduleMonsterResponse = true) {
 	}
 
 	const boostedStats = getBoostedPlayerStats();
+	const armorPenetration = Math.floor(Math.max(0, boostedStats.attack - 15) / 2);
 	const physicalDamage = Math.max(
 		0,
-		calculateAttackDamage(boostedStats.attack, monster.defense, rollD10Result)
+		calculateAttackDamage(
+			boostedStats.attack,
+			Math.max(0, monster.defense - armorPenetration),
+			rollD10Result
+		)
 	);
-	const magicDamage = rollPlayerMagicHit() ? boostedStats.magicPower : 0;
+	const magicDamage = rollPlayerMagicHit() ? boostedStats.magicPower * 2 : 0;
 	const damage = Math.round((physicalDamage + magicDamage) * Math.pow(0.5, halfCount));
 	if (damage <= 0) {
 		playSoundEffect('blocked');

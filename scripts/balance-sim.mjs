@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const defaultSeed = 91000000;
 const defaultStartDate = '2020-01-01';
 const bossSeedOffset = 77000000 - defaultSeed;
-const policies = ['attack', 'balanced', 'adaptive', 'defense'];
+const policies = ['attack', 'balanced', 'adaptive', 'defense', 'magic'];
 const stats = ['attack', 'defense', 'healthRegen', 'magicPower', 'magicDefense'];
 const blessings = ['none', 'physicalShield', 'magicShield', 'statusShield', 'revivePotion'];
 const playerStats = [...stats, 'maxHealth'];
@@ -97,8 +97,12 @@ export function loadGame() {
 	return {
 		api,
 		state: api.gameState,
+		initialPlayer: structuredClone(api.gameState.player),
+		initialInventory: structuredClone(api.gameState.inventory),
 		generator,
-		bosses: monsterData.monsterTiers.find((tier) => tier.tier === 10).monsters
+		bosses: monsterData.monsterTiers
+			.find((tier) => tier.tier === 10)
+			.monsters.map((boss) => ({ ...boss, health: generator.scaleTierHealth(boss.health, 10) }))
 	};
 }
 
@@ -215,14 +219,19 @@ export function fight(api, memo) {
 
 export function buyShopUpgrades(api, policy, memo) {
 	const state = api.gameState;
-	const keepForPotion =
+	const usablePotions = state.inventory.healthPotions - (state.revivePotionAvailable ? 1 : 0);
+	const needsPotion =
 		state.inventory.healthPotions < state.inventory.maxPotions &&
-		state.inventory.gold >= api.getPotionPrice() + 50;
-	if (keepForPotion) api.buyPotion();
+		(usablePotions <= 0 ||
+			(usablePotions < 2 && state.player.health <= state.player.maxHealth * 0.5)) &&
+		state.inventory.gold >= api.getPotionPrice();
+	if (needsPotion) api.buyPotion();
 
-	if (policy === 'attack' || policy === 'defense') {
-		while (api.getStatUpgradePrice(policy) <= state.inventory.gold) {
-			if (!api.buyStatUpgrade(policy)) break;
+	const focusedStat =
+		policy === 'magic' ? 'magicPower' : policy === 'attack' || policy === 'defense' ? policy : null;
+	if (focusedStat) {
+		while (api.getStatUpgradePrice(focusedStat) <= state.inventory.gold) {
+			if (!api.buyStatUpgrade(focusedStat)) break;
 		}
 		return;
 	}
@@ -240,11 +249,13 @@ export function buyShopUpgrades(api, policy, memo) {
 export function chooseTierUpgrade(api, policy, memo) {
 	const state = api.gameState;
 	const stat =
-		policy === 'attack' || policy === 'defense'
-			? policy
-			: policy === 'adaptive'
-				? adaptiveNeeds(state, memo)[0]
-				: [...stats].sort((a, b) => state.player[a] - state.player[b])[0];
+		policy === 'magic'
+			? 'magicPower'
+			: policy === 'attack' || policy === 'defense'
+				? policy
+				: policy === 'adaptive'
+					? adaptiveNeeds(state, memo)[0]
+					: [...stats].sort((a, b) => state.player[a] - state.player[b])[0];
 	const roll = Math.random();
 	let cumulativeProbability = 0;
 	let boon = 'magic';
@@ -264,18 +275,8 @@ export function startRun(env, policy, day, seed, startDate = defaultStartDate) {
 	const order = generator.MonsterGenerator(
 		new Date(Date.parse(`${startDate}T00:00:00.000Z`) + day * 86400000)
 	);
-	Object.assign(state.player, {
-		health: 100,
-		maxHealth: 100,
-		attack: 2,
-		defense: 2,
-		magicPower: 1,
-		magicDefense: 1,
-		magicHitBonus: 0,
-		healthRegen: 0,
-		statusEffects: []
-	});
-	Object.assign(state.inventory, { gold: 100, healthPotions: 1, maxPotions: 3 });
+	Object.assign(state.player, structuredClone(env.initialPlayer));
+	Object.assign(state.inventory, structuredClone(env.initialInventory));
 	state.turnInProgress = false;
 	api.initializeMonsterOrder(order);
 	api.openInitialShop();

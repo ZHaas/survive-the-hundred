@@ -17,17 +17,25 @@ new Function('exports', 'require', '$state', compiled)(
 	(value) => value
 );
 
-function attackWithRolls(ability, rolls, shield = 0, abilityShield = 0, defense = 7) {
+function attackWithRolls(
+	ability,
+	rolls,
+	shield = 0,
+	abilityShield = 0,
+	defense = 7,
+	enrage = 0,
+	magicDefense = 7
+) {
 	const state = api.gameState;
 	state.player.health = 1000;
 	state.player.maxHealth = 1000;
 	state.player.defense = defense;
-	state.player.magicDefense = 7;
+	state.player.magicDefense = magicDefense;
 	state.player.statusEffects = [];
 	state.damageTaken = { physical: 0, magic: 0, status: 0, other: 0 };
 	state.monster = { name: 'Test', attack: 40, defense: 0, magic: 40, health: 100, ability };
 	state.monsterStatusEffects = [];
-	state.monsterEnrageStacks = 0;
+	state.monsterEnrageStacks = enrage;
 	state.physicalShieldRemaining = shield;
 	state.magicShieldRemaining = 0;
 	state.statusShieldRemaining = abilityShield;
@@ -75,6 +83,22 @@ test('physical half-damage chance increases by 2% per defense and caps at 100%',
 	assert.equal(attackWithRolls('Burn', [0.5, 0.2, 0.14]).damage, 41);
 });
 
+test('elite enrage increases damage by 20% per stack', () => {
+	assert.equal(api.ENRAGE_PER_STACK, 0.2);
+	assert.equal(attackWithRolls('Burn', [0.5, 0.2, 0.99], 0, 0, 0, 1).damage, 60);
+	assert.equal(attackWithRolls('Burn', [0.5, 0.2, 0.99], 0, 0, 0, 3).damage, 80);
+});
+
+test('magic defense grants 2% dodge per point up to 100%', () => {
+	assert.equal(api.getMagicDodgeChance(0), 0);
+	assert.equal(api.getMagicDodgeChance(1), 0.02);
+	assert.equal(api.getMagicDodgeChance(2), 0.04);
+	assert.equal(api.getMagicDodgeChance(50), 1);
+	assert.equal(api.getMagicDodgeChance(100), 1);
+	assert.equal(attackWithRolls('Burn', [0.5, 0.9, 0.019], 0, 0, 0, 0, 1).damage, 0);
+	assert.equal(attackWithRolls('Burn', [0.5, 0.9, 0.02], 0, 0, 0, 0, 1).damage, 49);
+});
+
 test('magic damage uses the 5% threshold without the physical roll', () => {
 	const result = attackWithRolls('Blast', [0.5, 0.9, 0.99]);
 	assert.equal(result.damage, 41);
@@ -120,6 +144,88 @@ test('status ticks are tracked separately during a player action', () => {
 	} finally {
 		Math.random = originalRandom;
 		globalThis.setTimeout = originalTimeout;
+	}
+});
+
+test('reapplying timed status effects refreshes duration and damage without stacking', () => {
+	const state = api.gameState;
+	const originalRandom = Math.random;
+	const cases = [
+		{ ability: 'Burn', type: 'burn', duration: 3, damage: 7, newDamage: 20 },
+		{ ability: 'Poison', type: 'poison', duration: 3, damage: 70, newDamage: 30 },
+		{ ability: 'Slice', type: 'slice', duration: 5, damage: 7, newDamage: 100 },
+		{ ability: 'Stun', type: 'stun', duration: 1 },
+		{ ability: 'Freeze', type: 'freeze', duration: 1 }
+	];
+	try {
+		for (const { ability, type, duration, damage, newDamage } of cases) {
+			state.player.health = 10000;
+			state.player.maxHealth = 1000;
+			state.player.defense = 0;
+			state.player.magicDefense = 0;
+			state.player.statusEffects = [
+				{ type, turnsRemaining: 1, ...(damage === undefined ? {} : { damage }) }
+			];
+			state.monster = { name: 'Test', attack: 40, defense: 10, magic: 40, health: 100, ability };
+			state.monsterStatusEffects = [];
+			state.monsterEnrageStacks = 0;
+			state.magicShieldRemaining = 0;
+			state.statusShieldRemaining = 0;
+			state.runLost = false;
+			const rolls = [0.5, 0.9, 0.99];
+			Math.random = () => {
+				assert.ok(rolls.length, 'unexpected random roll');
+				return rolls.shift();
+			};
+			assert.match(api.calculateAttackPlayerDamage(), /refreshed/i);
+			assert.deepEqual(state.player.statusEffects, [
+				{
+					type,
+					turnsRemaining: duration,
+					...(newDamage === undefined ? {} : { damage: newDamage })
+				}
+			]);
+			assert.equal(rolls.length, 0, 'unused random rolls');
+		}
+	} finally {
+		Math.random = originalRandom;
+	}
+});
+
+test('an ability shield prevents an existing status effect from refreshing', () => {
+	const state = api.gameState;
+	state.player.health = 1000;
+	state.player.maxHealth = 1000;
+	state.player.magicDefense = 0;
+	state.player.statusEffects = [{ type: 'poison', damage: 7, turnsRemaining: 1 }];
+	state.monster = {
+		name: 'Test',
+		attack: 40,
+		defense: 0,
+		magic: 40,
+		health: 100,
+		ability: 'Poison'
+	};
+	state.monsterStatusEffects = [];
+	state.monsterEnrageStacks = 0;
+	state.magicShieldRemaining = 0;
+	state.statusShieldRemaining = 1;
+	state.runLost = false;
+	const originalRandom = Math.random;
+	const rolls = [0.5, 0.9, 0.99];
+	try {
+		Math.random = () => {
+			assert.ok(rolls.length, 'unexpected random roll');
+			return rolls.shift();
+		};
+		assert.match(api.calculateAttackPlayerDamage(), /shield blocks Poison/);
+		assert.deepEqual(state.player.statusEffects, [
+			{ type: 'poison', damage: 7, turnsRemaining: 1 }
+		]);
+		assert.equal(state.statusShieldRemaining, 0);
+		assert.equal(rolls.length, 0, 'unused random rolls');
+	} finally {
+		Math.random = originalRandom;
 	}
 });
 

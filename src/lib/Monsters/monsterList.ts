@@ -880,12 +880,78 @@ export const monsterTiers: MonsterTier[] = [
 				imageUrl: '/MonsterImages/47-BlueTurtle.png',
 				magic: 7,
 				rewardGold: 50
+			},
+			{
+				name: 'Fire Octopus',
+				element: 'Fire',
+				attack: 4,
+				defense: 7,
+				ability: 'Burn',
+				health: 35,
+				imageUrl: '/MonsterImages/115-RedOctopus.jpg',
+				magic: 5,
+				rewardGold: 50
+			},
+			{
+				name: 'Stun Octopus',
+				element: 'Stun',
+				attack: 4,
+				defense: 6,
+				ability: 'Stun',
+				health: 35,
+				imageUrl: '/MonsterImages/116-OrangeOctopus.jpg',
+				magic: 6,
+				rewardGold: 50
+			},
+			{
+				name: 'Lightning Octopus',
+				element: 'Lightning',
+				attack: 5,
+				defense: 5,
+				ability: 'Shock',
+				health: 35,
+				imageUrl: '/MonsterImages/117-YellowOctopus.jpg',
+				magic: 6,
+				rewardGold: 50
+			},
+			{
+				name: 'Poison Octopus',
+				element: 'Poison',
+				attack: 4,
+				defense: 5,
+				ability: 'Poison',
+				health: 35,
+				imageUrl: '/MonsterImages/118-GreenOctopus.jpg',
+				magic: 6,
+				rewardGold: 50
+			},
+			{
+				name: 'Ice Octopus',
+				element: 'Ice',
+				attack: 3,
+				defense: 8,
+				ability: 'Freeze',
+				health: 35,
+				imageUrl: '/MonsterImages/119-BlueOctopus.jpg',
+				magic: 6,
+				rewardGold: 50
 			}
 		]
 	},
 	{
 		tier: 7,
 		monsters: [
+			{
+				name: 'Critical Octopus',
+				element: 'None',
+				attack: 7,
+				defense: 6,
+				ability: 'Double-Strike',
+				health: 48,
+				imageUrl: '/MonsterImages/120-PurpleOctopus.jpg',
+				magic: 0,
+				rewardGold: 59
+			},
 			{
 				name: 'Critical Turtle',
 				element: 'None',
@@ -951,12 +1017,78 @@ export const monsterTiers: MonsterTier[] = [
 				imageUrl: '/MonsterImages/59-BlueGreatOrc.jpg',
 				magic: 15,
 				rewardGold: 65
+			},
+			{
+				name: 'Fire Raptor',
+				element: 'Fire',
+				attack: 7,
+				defense: 5,
+				ability: 'Burn',
+				health: 50,
+				imageUrl: '/MonsterImages/109-RedRaptor.png',
+				magic: 10,
+				rewardGold: 60
+			},
+			{
+				name: 'Stun Raptor',
+				element: 'Stun',
+				attack: 6,
+				defense: 6,
+				ability: 'Stun',
+				health: 50,
+				imageUrl: '/MonsterImages/110-OrangeRaptor.png',
+				magic: 10,
+				rewardGold: 60
+			},
+			{
+				name: 'Lightning Raptor',
+				element: 'Lightning',
+				attack: 6,
+				defense: 5,
+				ability: 'Shock',
+				health: 50,
+				imageUrl: '/MonsterImages/111-YellowRaptor.png',
+				magic: 12,
+				rewardGold: 60
+			},
+			{
+				name: 'Poison Raptor',
+				element: 'Poison',
+				attack: 5,
+				defense: 6,
+				ability: 'Poison',
+				health: 50,
+				imageUrl: '/MonsterImages/112-GreenRaptor.jpg',
+				magic: 14,
+				rewardGold: 60
+			},
+			{
+				name: 'Ice Raptor',
+				element: 'Ice',
+				attack: 4,
+				defense: 7,
+				ability: 'Freeze',
+				health: 50,
+				imageUrl: '/MonsterImages/113-BlueRaptor.jpg',
+				magic: 15,
+				rewardGold: 60
 			}
 		]
 	},
 	{
 		tier: 8,
 		monsters: [
+			{
+				name: 'Critical Raptor',
+				element: 'None',
+				attack: 8,
+				defense: 7,
+				ability: 'Double-Strike',
+				health: 74,
+				imageUrl: '/MonsterImages/114-PurpleRaptor.jpg',
+				magic: 0,
+				rewardGold: 79
+			},
 			{
 				name: 'Critical Great Orc',
 				element: 'None',
@@ -1248,7 +1380,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 52,
 				defense: 12,
 				ability: 'Blast',
-				health: 90,
+				health: 130,
 				imageUrl: '/MonsterImages/200-BossRBUnicorn.jpg',
 				magic: 115,
 				rewardGold: 0
@@ -1259,7 +1391,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 41,
 				defense: 20,
 				ability: 'Speed',
-				health: 80,
+				health: 115,
 				imageUrl: '/MonsterImages/201-BossBWUnicorn.jpg',
 				magic: 68,
 				rewardGold: 0
@@ -1267,12 +1399,12 @@ export const monsterTiers: MonsterTier[] = [
 			{
 				name: 'Black and White Kraken',
 				element: 'None',
-				attack: 18,
+				attack: 27,
 				defense: 20,
 				ability: 'Absorb',
-				health: 165,
+				health: 207,
 				imageUrl: '/MonsterImages/202-BossBWKraken.jpg',
-				magic: 15,
+				magic: 24,
 				rewardGold: 0
 			},
 			{
@@ -1281,7 +1413,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 28,
 				defense: 17,
 				ability: 'Blast',
-				health: 110,
+				health: 160,
 				imageUrl: '/MonsterImages/203-BossRBKraken.jpg',
 				magic: 65,
 				rewardGold: 0
@@ -1292,7 +1424,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 55,
 				defense: 15,
 				ability: 'Blast',
-				health: 80,
+				health: 115,
 				imageUrl: '/MonsterImages/204-BossRBCerberus.jpg',
 				magic: 55,
 				rewardGold: 0
@@ -1314,7 +1446,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 60,
 				defense: 20,
 				ability: 'Smash',
-				health: 65,
+				health: 95,
 				imageUrl: '/MonsterImages/206-BossBWGorilla.jpg',
 				magic: 27,
 				rewardGold: 0
@@ -1325,7 +1457,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 60,
 				defense: 15,
 				ability: 'Blast',
-				health: 80,
+				health: 115,
 				imageUrl: '/MonsterImages/207-BossRBGorilla.jpg',
 				magic: 90,
 				rewardGold: 0
@@ -1336,7 +1468,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 53,
 				defense: 15,
 				ability: 'Blast',
-				health: 80,
+				health: 115,
 				imageUrl: '/MonsterImages/208-BossRBRex.jpg',
 				magic: 75,
 				rewardGold: 0
@@ -1347,7 +1479,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 53,
 				defense: 20,
 				ability: 'Slice',
-				health: 65,
+				health: 85,
 				imageUrl: '/MonsterImages/209-BossBWRex.jpg',
 				magic: 75,
 				rewardGold: 0
@@ -1358,7 +1490,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 40,
 				defense: 15,
 				ability: 'Devour',
-				health: 105,
+				health: 160,
 				imageUrl: '/MonsterImages/300-BossWorldEater.jpg',
 				magic: 100,
 				rewardGold: 0
@@ -1369,7 +1501,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 40,
 				defense: 20,
 				ability: 'Devour',
-				health: 110,
+				health: 165,
 				imageUrl: '/MonsterImages/301-BossEaterOfWorlds.jpg',
 				magic: 80,
 				rewardGold: 0

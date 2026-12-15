@@ -30,9 +30,12 @@
 		<div in:fly={{ y: -60, duration: 400, delay: 20 }} class="flex w-full flex-col items-center">
 			{#if gameState.monster}
 				<h2
-					class="mb-1 flex min-h-8 w-full items-center justify-center text-center text-sm leading-tight text-orange-200 sm:mb-2 sm:h-14 sm:text-2xl xl:text-3xl"
+					class="mb-1 flex min-h-8 w-full items-center justify-center gap-1 text-center text-sm leading-tight text-orange-200 sm:mb-2 sm:h-14 sm:text-2xl xl:text-3xl"
 				>
 					{gameState.monster.name}
+					<span class="shrink-0 text-[0.75em] text-orange-100/70">
+						&nbsp;#{gameState.monsterIndex + 1}
+					</span>
 				</h2>
 				<HealthMeter
 					current={gameState.monster.health}
