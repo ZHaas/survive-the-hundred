@@ -23,6 +23,7 @@
 		chooseFinalBlessing,
 		chooseTierUpgrade,
 		gameState,
+		getPlayerMagicHitChance,
 		getPotionPrice,
 		getStatUpgradePrice,
 		openShop
@@ -206,7 +207,12 @@
 					{playerName || 'Your hero'} fell to {describeKiller(gameState.monster?.element)} after defeating
 					{gameState.numberOfMonstersDefeated} monsters.
 				</p>
-				<ShareRun text={shareText} url={shareUrl} label="Share Your Run" />
+				<ShareRun
+					text={shareText}
+					url={shareUrl}
+					label="Share Your Run"
+					elite={gameState.monster?.elite ?? false}
+				/>
 				<Button
 					variant="outline"
 					type="button"
@@ -358,7 +364,7 @@
 						<span class="min-w-0"
 							><span class="block text-lg text-orange-200">Potion Satchel</span><span
 								class="mt-1 block text-sm text-orange-100/75"
-								>Raise capacity to {gameState.inventory.maxPotions + 1} and refill all potions.</span
+								>Raise potion capacity to {gameState.inventory.maxPotions + 1}.</span
 							></span
 						>
 					</Button>
@@ -373,8 +379,9 @@
 						<span class="min-w-0"
 							><span class="block text-lg text-orange-200">Arcane Attunement</span><span
 								class="mt-1 block text-sm text-orange-100/75"
-								>+5% magic hit chance and +1 magic power. Current chance: {20 +
-									Math.round(gameState.player.magicHitBonus * 100)}%.</span
+								>+1 magic power and +5% additional magic hit chance. Current chance: {Math.round(
+									getPlayerMagicHitChance() * 100
+								)}%.</span
 							></span
 						>
 					</Button>
