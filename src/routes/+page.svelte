@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import { fly } from 'svelte/transition';
 	import FlaskCanonical from 'lucide-svelte/icons/flask-conical';
 	import Gem from 'lucide-svelte/icons/gem';
 	import HeartPulse from 'lucide-svelte/icons/heart-pulse';
@@ -8,11 +7,14 @@
 	import ShieldPlus from 'lucide-svelte/icons/shield-plus';
 	import Sparkles from 'lucide-svelte/icons/sparkles';
 	import Swords from 'lucide-svelte/icons/swords';
+	import Mail from 'lucide-svelte/icons/mail';
+	import X from 'lucide-svelte/icons/x';
 	import StatsLayout from '../components/StatsLayout.svelte';
 	import InventoryLayout from '../components/InventoryLayout.svelte';
 	import MonsterLayout from '../components/MonsterLayout.svelte';
 	import PlayerLayout from '../components/PlayerLayout.svelte';
 	import MusicPlayer from '../components/MusicPlayer.svelte';
+	import HowToPlay from '../components/HowToPlay.svelte';
 	import { heroes } from '../lib/data/heroes.js';
 	import {
 		advanceToNextMonster,
@@ -21,6 +23,7 @@
 		chooseFinalBlessing,
 		chooseTierUpgrade,
 		gameState,
+		getPlayerMagicHitChance,
 		getPotionPrice,
 		getStatUpgradePrice,
 		openShop
@@ -31,10 +34,13 @@
 	import Button from '../components/Button.svelte';
 	import CombatControls from '../components/CombatControls.svelte';
 	import MagicDefenseIcon from '../components/MagicDefenseIcon.svelte';
+	import DefenseProgress from '../components/DefenseProgress.svelte';
 	import ShareRun from '../components/ShareRun.svelte';
 	import { supabase } from '$lib/supabaseClient.js';
 	const auth = getContext<AuthContext>(authContextKey);
 
+	let accountDialog: HTMLDialogElement;
+	let aboutDialog: HTMLDialogElement;
 	let loginEmail = $state('');
 	let emailLoginMessage = $state('');
 	let emailLoginPending = $state(false);
@@ -79,6 +85,15 @@
 
 	async function logout() {
 		await supabase.auth.signOut();
+		accountDialog?.close();
+	}
+
+	function openSignInModal() {
+		accountDialog?.showModal();
+	}
+
+	function openAboutModal() {
+		aboutDialog?.showModal();
 	}
 
 	const pageDescription =
@@ -192,7 +207,12 @@
 					{playerName || 'Your hero'} fell to {describeKiller(gameState.monster?.element)} after defeating
 					{gameState.numberOfMonstersDefeated} monsters.
 				</p>
-				<ShareRun text={shareText} url={shareUrl} label="Share Your Run" />
+				<ShareRun
+					text={shareText}
+					url={shareUrl}
+					label="Share Your Run"
+					elite={gameState.monster?.elite ?? false}
+				/>
 				<Button
 					variant="outline"
 					type="button"
@@ -296,6 +316,10 @@
 						</Button>
 					{/each}
 				</div>
+				<div class="mt-3 grid grid-cols-2 gap-3 rounded border border-orange-200/20 p-3">
+					<DefenseProgress value={gameState.player.defense} />
+					<DefenseProgress value={gameState.player.magicDefense} magic />
+				</div>
 				<div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<Button
 						variant="card"
@@ -307,7 +331,8 @@
 						<HeartPulse size={24} class="shrink-0 text-orange-200" aria-hidden="true" />
 						<span class="min-w-0"
 							><span class="block text-lg text-orange-200">Vitality</span><span
-								class="mt-1 block text-sm text-orange-100/75">Increase max health by 50.</span
+								class="mt-1 block text-sm text-orange-100/75"
+								>Increase max health by 50 and fully heal.</span
 							></span
 						>
 					</Button>
@@ -339,7 +364,7 @@
 						<span class="min-w-0"
 							><span class="block text-lg text-orange-200">Potion Satchel</span><span
 								class="mt-1 block text-sm text-orange-100/75"
-								>Raise capacity to {gameState.inventory.maxPotions + 1} and refill all potions.</span
+								>Raise potion capacity to {gameState.inventory.maxPotions + 1}.</span
 							></span
 						>
 					</Button>
@@ -354,8 +379,9 @@
 						<span class="min-w-0"
 							><span class="block text-lg text-orange-200">Arcane Attunement</span><span
 								class="mt-1 block text-sm text-orange-100/75"
-								>+5% magic hit chance and +1 magic power. Current chance: {20 +
-									Math.round(gameState.player.magicHitBonus * 100)}%.</span
+								>+1 magic power and +5% additional magic hit chance. Current chance: {Math.round(
+									getPlayerMagicHitChance() * 100
+								)}%.</span
 							></span
 						>
 					</Button>
@@ -433,6 +459,14 @@
 								>
 									Current: {gameState.player[stat.key]}{stat.key === 'healthRegen' ? '%' : ''}
 								</p>
+								{#if stat.key === 'defense' || stat.key === 'magicDefense'}
+									<div class="mt-2">
+										<DefenseProgress
+											value={gameState.player[stat.key]}
+											magic={stat.key === 'magicDefense'}
+										/>
+									</div>
+								{/if}
 							</div>
 							<Button
 								type="button"
@@ -479,15 +513,59 @@
 {/if}
 
 <div class="min-h-screen w-full overflow-x-hidden overflow-y-auto bg-cyan-950">
-	<section class="mx-auto w-full max-w-md px-4 sm:mt-5" aria-label="Account">
-		<details>
-			<summary
-				class="flex h-8 cursor-pointer items-center justify-center rounded border border-orange-200/50 px-3 text-xs font-bold text-orange-200 hover:bg-orange-200/10 sm:h-12 sm:text-sm"
+	<div class="metal-mania mt-4 flex w-full flex-col items-center justify-between sm:flex-row">
+		<section class="ml-4 px-4" aria-label="Account">
+			<button
+				type="button"
+				onclick={openSignInModal}
+				class=" flex h-8 cursor-pointer items-center justify-center rounded-lg border-2 border-orange-200 px-3 text-xs font-bold text-orange-200 hover:bg-orange-200/10 sm:h-12 sm:text-2xl"
 			>
 				{auth.user ? 'Account' : 'Sign in'}
-			</summary>
-			<div class="mt-3 flex flex-col gap-3">
-				<form class="flex gap-2" onsubmit={loginWithEmail}>
+			</button>
+		</section>
+		<section class="ml-4 px-4" aria-label="About">
+			<button
+				type="button"
+				onclick={openAboutModal}
+				class=" flex h-8 cursor-pointer items-center justify-center rounded-lg border-2 border-orange-200 px-3 text-xs font-bold text-orange-200 hover:bg-orange-200/10 sm:h-12 sm:text-2xl"
+			>
+				About
+			</button>
+		</section>
+		<HowToPlay />
+
+		<dialog
+			bind:this={accountDialog}
+			id="account-login"
+			class="account-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border-2 border-orange-200 bg-cyan-950 p-5 text-orange-100 shadow-2xl sm:p-7"
+			aria-labelledby="account-dialog-title"
+		>
+			<div class="flex items-start justify-between gap-4">
+				<div>
+					<h2 id="account-dialog-title" class="text-2xl text-orange-200">
+						{auth.user ? 'Your account' : 'Sign in'}
+					</h2>
+					{#if auth.user}
+						<p class="mt-1 text-sm break-all text-orange-100/75">{auth.user.email}</p>
+					{:else}
+						<p class="mt-1 text-sm text-orange-100/75">Choose a sign-in method.</p>
+					{/if}
+				</div>
+				<Button
+					variant="icon"
+					size="small"
+					class="size-9 shrink-0 rounded"
+					aria-label="Close sign-in dialog"
+					title="Close"
+					onclick={() => accountDialog.close()}
+				>
+					<X size={18} aria-hidden="true" />
+				</Button>
+			</div>
+			{#if auth.user}
+				<Button variant="outline" class="mt-5 w-full" onclick={logout}>Sign out</Button>
+			{:else}
+				<form class="mt-5 flex gap-2" onsubmit={loginWithEmail}>
 					<label class="sr-only" for="login-email">Email address</label>
 					<input
 						id="login-email"
@@ -499,48 +577,102 @@
 						required
 					/>
 					<Button
-						class="shrink-0 px-2 text-xs sm:px-4 sm:text-sm"
+						variant="primary"
 						type="submit"
+						class="size-12 shrink-0 px-0"
 						disabled={emailLoginPending}
+						aria-label={emailLoginPending ? 'Sending sign-in link' : 'Send sign-in link'}
+						title={emailLoginPending ? 'Sending sign-in link' : 'Send sign-in link'}
 					>
-						{emailLoginPending ? 'Sending…' : 'Login with Email'}
+						<Mail size={20} aria-hidden="true" />
 					</Button>
 				</form>
 				{#if emailLoginMessage}
-					<p class="text-sm text-orange-100" role="status" aria-live="polite">
+					<p class="mt-2 text-sm text-orange-100" role="status" aria-live="polite">
 						{emailLoginMessage}
 					</p>
 				{/if}
-				<div class="grid grid-cols-2 gap-2">
+				<div class="mt-4 flex justify-center gap-3 border-t border-orange-200/20 pt-4">
 					<Button
-						variant="subtle"
-						class="min-w-0 px-2 text-xs"
+						variant="icon"
+						class="size-12 bg-white text-slate-800 hover:bg-slate-100"
 						type="button"
-						onclick={loginWithGoogle}>Login with Google</Button
+						aria-label="Continue with Google"
+						title="Continue with Google"
+						onclick={loginWithGoogle}
 					>
+						<svg viewBox="0 0 48 48" class="size-6" aria-hidden="true">
+							<path
+								fill="#EA4335"
+								d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+							/>
+							<path
+								fill="#4285F4"
+								d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.96 46.98 31.86 46.98 24.55Z"
+							/>
+							<path
+								fill="#FBBC05"
+								d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a23.9 23.9 0 0 0 0 21.56l7.98-6.19Z"
+							/>
+							<path
+								fill="#34A853"
+								d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
+							/>
+						</svg>
+					</Button>
 					<Button
-						variant="subtle"
-						class="min-w-0 px-2 text-xs"
+						variant="icon"
+						class="size-12 border-[#1877F2] bg-[#1877F2] text-white hover:bg-[#166fe5] hover:text-white"
 						type="button"
-						onclick={loginWithFacebook}>Login with Facebook</Button
+						aria-label="Continue with Facebook"
+						title="Continue with Facebook"
+						onclick={loginWithFacebook}
 					>
+						<svg viewBox="0 0 24 24" class="size-6 fill-current" aria-hidden="true">
+							<path
+								d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14C16.5 3.05 15.48 3 14.29 3c-2.49 0-4.19 1.52-4.19 4.31V9.6H7.3v3.2h2.8V21h3.4Z"
+							/>
+						</svg>
+					</Button>
 				</div>
-				{#if auth.user}
-					<Button variant="subtle" onclick={logout}>Logout</Button>
-				{/if}
+			{/if}
+		</dialog>
+		<dialog
+			bind:this={aboutDialog}
+			id="about-dialog"
+			class="account-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border-2 border-orange-200 bg-cyan-950 p-5 text-orange-100 shadow-2xl sm:p-7"
+			aria-labelledby="about-dialog-title"
+		>
+			<div class="flex items-start justify-between gap-4">
+				<div>
+					<h2 id="about-dialog-title" class="text-2xl text-orange-200">
+						{auth.user ? 'Your account' : 'Sign in'}
+					</h2>
+					{#if auth.user}
+						<p class="mt-1 text-sm break-all text-orange-100/75">{auth.user.email}</p>
+					{:else}
+						<p class="mt-1 text-sm text-orange-100/75">Choose a sign-in method.</p>
+					{/if}
+				</div>
+				<Button
+					variant="icon"
+					size="small"
+					class="size-9 shrink-0 rounded"
+					aria-label="Close about dialog"
+					onclick={() => aboutDialog.close()}
+				>
+					<X size={18} aria-hidden="true" />
+				</Button>
 			</div>
-		</details>
-	</section>
-	<MusicPlayer />
+			This is where were will eventually have About Information for the game.
+		</dialog>
+	</div>
 	<div class="flex min-h-screen w-full flex-col items-center">
 		<div class="mt-8 w-full px-3 text-center sm:mt-10" class:hidden={characterImage !== undefined}>
 			<h1 class="metal-mania text-5xl leading-tight text-orange-200 sm:text-8xl xl:text-9xl">
-				<span in:fly={{ x: -300, duration: 700 }} style="position: relative; z-index: 2;"
-					>Survive</span
-				>
-				<span
-					in:fly={{ x: 300, duration: 700, delay: 200 }}
-					style="display: block; position: relative; z-index: 1;">The Hundred</span
+				<span class="title-fly-left" style="position: relative; z-index: 2;">Survive</span>
+				<span class="title-fly-right" style="display: block; position: relative; z-index: 1;"
+					>The Hundred</span
 				>
 			</h1>
 		</div>
@@ -555,16 +687,18 @@
 			<div
 				class="mt-5 grid w-full max-w-5xl grid-cols-2 gap-3 px-3 sm:grid-cols-4 sm:gap-4 xl:mt-8 xl:gap-6"
 			>
-				{#each heroes as hero (hero.id)}
-					<Button
-						variant="unstyled"
-						type="button"
-						class="animated-border hero-select aspect-square w-full sm:aspect-[3/4]"
-						aria-label={`Select ${hero.name}`}
-						onclick={() => (characterImage = hero.image)}
-					>
-						<img src={hero.image} alt="" class="h-full w-full object-contain" />
-					</Button>
+				{#each heroes as hero, index (hero.id)}
+					<div class="hero-deal" style:--deal-index={index}>
+						<Button
+							variant="unstyled"
+							type="button"
+							class="animated-border hero-select aspect-square w-full sm:aspect-[3/4]"
+							aria-label={`Select ${hero.name}`}
+							onclick={() => (characterImage = hero.image)}
+						>
+							<img src={hero.image} alt="" class="h-full w-full object-contain" />
+						</Button>
+					</div>
 				{/each}
 			</div>
 			<h3 class="metal-mania mt-8 text-4xl text-orange-200">Select your Hero</h3>
@@ -599,9 +733,71 @@
 			<CombatControls />
 		{/if}
 	</div>
+	<footer
+		class="mt-12 w-full border-t border-orange-200/20 px-4 pt-6 pb-24 text-center text-sm text-orange-100/70 md:py-6"
+	>
+		<p>
+			Survive The Hundred is a browser survival game. Play without an account; optional sign-in
+			supports stat saving.
+		</p>
+		<a class="mt-2 inline-block text-orange-200 underline underline-offset-4" href="/privacy"
+			>Privacy policy</a
+		>
+	</footer>
+	<div
+		class="pointer-events-none fixed right-3 bottom-0 z-20 flex w-[min(24rem,calc(100%-1.5rem))] justify-end text-orange-100/80"
+	>
+		<MusicPlayer />
+	</div>
 </div>
 
 <style>
+	.title-fly-left,
+	.title-fly-right {
+		animation: title-fly-in 700ms cubic-bezier(0.33, 1, 0.68, 1) both;
+	}
+
+	.title-fly-left {
+		--title-fly-offset: -300px;
+		display: inline-block;
+	}
+
+	.title-fly-right {
+		--title-fly-offset: 300px;
+		animation-delay: 200ms;
+	}
+
+	@keyframes title-fly-in {
+		from {
+			opacity: 0;
+			transform: translateX(var(--title-fly-offset));
+		}
+	}
+
+	.hero-deal {
+		animation: deal-hero 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		animation-delay: calc(300ms + var(--deal-index) * 120ms);
+	}
+
+	@keyframes deal-hero {
+		from {
+			opacity: 0;
+			transform: translate(-60px, -70px) rotate(-8deg) scale(0.94);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.title-fly-left,
+		.title-fly-right,
+		.hero-deal {
+			animation: none;
+		}
+	}
+
+	:global(.account-dialog::backdrop) {
+		background: rgb(0 0 0 / 75%);
+	}
+
 	:global(.hero-select) {
 		overflow: hidden;
 		border-radius: 1rem;

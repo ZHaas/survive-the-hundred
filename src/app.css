@@ -4,6 +4,21 @@ button:not(:disabled) {
 	cursor: pointer;
 }
 
+.damage-shake {
+	animation: damage-shake 300ms ease-out;
+}
+
+@keyframes damage-shake {
+	20%,
+	60% {
+		transform: translateX(-5px);
+	}
+	40%,
+	80% {
+		transform: translateX(5px);
+	}
+}
+
 @property --animated-border-angle {
 	syntax: '<angle>';
 	inherits: false;
@@ -167,6 +182,10 @@ button:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.damage-shake {
+		animation: none;
+	}
+
 	.animated-border:hover::before,
 	.animated-border:focus-visible::before,
 	.elite-frame::before {

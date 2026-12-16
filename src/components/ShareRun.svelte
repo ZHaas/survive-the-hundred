@@ -1,8 +1,10 @@
 <script lang="ts">
+	import Crown from 'lucide-svelte/icons/crown';
 	import { buildShareLinks, shareRun, type ShareLink } from '$lib/share.js';
 	import Button from './Button.svelte';
 
-	let { text, url, label }: { text: string; url: string; label: string } = $props();
+	let { text, url, label, elite = false }: { text: string; url: string; label: string; elite?: boolean } =
+		$props();
 
 	let status = $state('');
 	let links = $derived(buildShareLinks(text, url));
@@ -29,6 +31,7 @@
 </script>
 
 <Button type="button" class="mt-6 w-full text-xl" onclick={handleShare}>
+	{#if elite}<Crown size={20} aria-hidden="true" />{/if}
 	{label}
 </Button>
 <div class="mt-3 flex flex-wrap justify-center gap-2">

@@ -3,6 +3,10 @@ import { monsterTiers } from './monsterList.js';
 
 const FIRST_ELITE_TIER = 4;
 
+export function scaleTierHealth(health: number, tier: number): number {
+	return Math.max(1, Math.round(health * (1 + tier * 0.05)));
+}
+
 // Simple seeded random generator
 function mulberry32(seed: number) {
 	let t = (seed += 0x6d2b79f5);
@@ -51,13 +55,13 @@ export function MonsterGenerator(date: Date): Monster[] {
 	// Stat multipliers per stage of 10 monsters (stage 10 is monsters 91-99), shaping where runs end.
 	type PressureStat = 'health' | 'attack' | 'defense' | 'magic';
 	const stagePressure: Record<number, Partial<Record<PressureStat, number>>> = {
-		4: { health: 2.7, attack: 1.23, magic: 1.07 },
+		4: { health: 3, attack: 1.23, magic: 1.07 },
 		5: { health: 2.4, magic: 0.91 },
 		6: { health: 2.2, attack: 1.5, magic: 1.15 },
-		7: { health: 1.6, attack: 1.23, magic: 1.05, defense: 0.93 },
-		8: { magic: 1.07 },
-		9: { health: 0.64, attack: 0.85, magic: 0.97, defense: 1.3 },
-		10: { health: 0.85, attack: 1.07 }
+		7: { health: 1.6, attack: 1.23, magic: 1.05, defense: 1.2 },
+		8: { health: 1.1, magic: 1.07, defense: 1.5 },
+		9: { health: 0.8, attack: 1, magic: 0.97, defense: 1.9 },
+		10: { health: 1, attack: 1.07, defense: 1.8 }
 	};
 	const selectedNames = new Set<string>();
 	const order: Monster[] = [];
@@ -160,11 +164,17 @@ export function MonsterGenerator(date: Date): Monster[] {
 	}
 
 	for (const [index, monster] of order.entries()) {
-		const pressure = stagePressure[Math.floor(index / 10) + 1];
-		if (!pressure) continue;
-		for (const [stat, multiplier] of Object.entries(pressure) as [PressureStat, number][]) {
-			monster[stat] = Math.max(stat === 'health' ? 1 : 0, Math.round(monster[stat] * multiplier));
+		const pressure =
+			index >= 25 && index < 30
+				? { health: 1.3, attack: 1.25, magic: 1.25 }
+				: stagePressure[Math.floor(index / 10) + 1];
+		if (pressure) {
+			for (const [stat, multiplier] of Object.entries(pressure) as [PressureStat, number][]) {
+				monster[stat] = Math.max(stat === 'health' ? 1 : 0, Math.round(monster[stat] * multiplier));
+			}
 		}
+		if (index >= 25 && index < 30) monster.magic += 2;
+		monster.health = scaleTierHealth(monster.health, Math.floor(index / 10) + 1);
 	}
 	for (let index = FIRST_ELITE_TIER * 10 - 1; index < order.length; index += 10) {
 		order[index].elite = true;
@@ -185,6 +195,7 @@ export function MonsterGenerator(date: Date): Monster[] {
 		throw new Error('Tier 10 monsters must only appear at position 100.');
 	}
 
-	order.push(shuffle(tierTen)[0]);
+	const boss = shuffle(tierTen)[0];
+	order.push({ ...boss, health: scaleTierHealth(boss.health, 10) });
 	return order;
 }
