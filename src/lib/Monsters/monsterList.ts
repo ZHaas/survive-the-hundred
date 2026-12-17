@@ -1084,7 +1084,7 @@ export const monsterTiers: MonsterTier[] = [
 				attack: 8,
 				defense: 7,
 				ability: 'Double-Strike',
-				health: 74,
+				health: 70,
 				imageUrl: '/MonsterImages/114-PurpleRaptor.jpg',
 				magic: 0,
 				rewardGold: 79
