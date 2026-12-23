@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
+	import { getContext, onMount } from 'svelte';
 	import FlaskCanonical from 'lucide-svelte/icons/flask-conical';
 	import Gem from 'lucide-svelte/icons/gem';
 	import HeartPulse from 'lucide-svelte/icons/heart-pulse';
@@ -167,6 +167,24 @@
 		if (!tierStatPoint) return;
 		if (chooseTierUpgrade(upgrade, tierStatPoint)) tierStatPoint = null;
 	}
+
+	onMount(async () => {
+		// Wait for the SDK to exist
+		if (!window.pgAds) {
+			console.error('Playgama SDK not loaded');
+			return;
+		}
+
+		// Initialize the SDK
+		await window.pgAds.init();
+
+		// Request a banner ad inside the footer container
+		await window.pgAds.requestPageAd({
+			el: 'footer-ad',
+			sizes: [[320, 50]],
+			type: 'banner_1'
+		});
+	});
 </script>
 
 <svelte:head>
@@ -743,6 +761,7 @@
 		<a class="mt-2 inline-block text-orange-200 underline underline-offset-4" href="/privacy"
 			>Privacy policy</a
 		>
+		<div id="footer-ad"></div>
 	</footer>
 	<div
 		class="pointer-events-none fixed right-3 bottom-0 z-20 flex w-[min(24rem,calc(100%-1.5rem))] justify-end text-orange-100/80"
