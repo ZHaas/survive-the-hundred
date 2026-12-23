@@ -1,1 +1,3 @@
 google.com, pub-7888254099507859, DIRECT, f08c47fec0942fa0
+
+playgama.com, p_fcb68772-3312-42ae-b3b7-744a9a5e81fe, DIRECT
